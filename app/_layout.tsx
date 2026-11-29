@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Image, StyleSheet, useColorScheme, View } from 'react-native';
+import { View } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as Notifications from 'expo-notifications';
 import { redirectSystemPath } from './+native-intent';
@@ -21,6 +21,8 @@ import { isOnboardingComplete, isOnboardingPending } from '../src/lib/onboarding
 import { recordAppOpen } from '../src/services/reviewManager';
 import { reconcileWeeklyRecap, reconcileMorningBriefs, reconcileSameDayNudges } from '../src/lib/notifications';
 import { claimReconcile } from '../src/lib/launchReconcile';
+import { markLaunchReady } from '../src/lib/launchSplash';
+import LaunchSplash from '../src/components/LaunchSplash/LaunchSplash';
 // The background tasks themselves are defined from the app entry (index.ts).
 import { syncBackgroundWork } from '../src/lib/background/lifecycle';
 import * as Sentry from '@sentry/react-native';
@@ -61,6 +63,7 @@ Sentry.init({
   beforeSend: scrubEvent,
 });
 
+// Held until LaunchSplash has drawn its first frame, which matches this one.
 SplashScreen.preventAutoHideAsync();
 
 // The reconcilers below are claimed through lib/launchReconcile: AuthGate's
@@ -79,26 +82,6 @@ SplashScreen.preventAutoHideAsync();
 //   backgroundWork — registers the background refresh and, with "Always"
 //                  location, the area-change region (lib/background/tasks.ts).
 
-// ─── Splash ──────────────────────────────────────────────────────────────────
-function CustomSplash() {
-  const scheme = useColorScheme();
-  const dark = scheme === 'dark';
-  return (
-    <View style={[styles.splashContainer, { backgroundColor: dark ? '#000000' : '#FFFFFF' }]}>
-      <Image
-        source={dark ? require('../assets/images/logos/ojoLogo.png') : require('../assets/images/logos/ojo_word_logo_2.png')}
-        style={styles.splashLogo}
-        resizeMode="contain"
-      />
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  splashContainer: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  splashLogo: { width: 160, height: 160 },
-});
-
 // ─── Auth redirect ───────────────────────────────────────────────────────────
 function AuthGate({ children }: { children: React.ReactNode }) {
   const { isReady, isLoggedIn } = useAuth();
@@ -115,10 +98,16 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 
     // Reset-password deep link must always reach its screen, even for users
     // who are already signed in.
-    if (onResetScreen) return;
+    if (onResetScreen) {
+      markLaunchReady(null);
+      return;
+    }
 
-    if (!isLoggedIn && !inAuthGroup) {
-      router.replace('/(auth)/login');
+    // Launch landing anywhere but Home has no weather for the splash to wait
+    // for; Home sends its own ready from WeatherHUD.
+    if (!isLoggedIn) {
+      markLaunchReady(null);
+      if (!inAuthGroup) router.replace('/(auth)/login');
       return;
     }
 
@@ -147,8 +136,9 @@ function AuthGate({ children }: { children: React.ReactNode }) {
         // the sign-up form (the `pending` flag) and hasn't been finished yet.
         // Users signed in from remembered credentials or the login screen have no
         // pending flag, so they skip straight to the tabs.
-        if (pending && !done && !onOnboarding) {
-          router.replace('/(auth)/onboarding');
+        if (pending && !done) {
+          markLaunchReady(null);
+          if (!onOnboarding) router.replace('/(auth)/onboarding');
         } else if ((!pending || done) && inAuthGroup && !onOnboarding) {
           router.replace('/(tabs)');
         }
@@ -204,9 +194,9 @@ export default Sentry.wrap(function RootLayout() {
     recordAppOpen().catch(() => {});
   }, []);
 
+  // The native launch screen is hidden by LaunchSplash, once its own first
+  // frame (identical to the native one) is on screen.
   useEffect(() => {
-    SplashScreen.hideAsync();
-
     const loadFonts = async () => {
       try {
         await Font.loadAsync({
@@ -226,48 +216,53 @@ export default Sentry.wrap(function RootLayout() {
     loadFonts();
   }, []);
 
-  if (!fontsLoaded) return <CustomSplash />;
-
+  // LaunchSplash covers everything from the first frame, fonts loading
+  // included, and stays in the same place in the tree so it never restarts.
   return (
-    <ErrorBoundary>
-      <GestureHandlerRootView style={{ flex: 1 }}>
-        <ThemeProvider>
-          <SafeAreaProvider>
-            <FoldLayoutProvider>
-            <AuthProvider>
-              <PurchasesProvider>
-              <SettingsProvider>
-                <ActiveLocationProvider>
-                <WeatherProvider>
-                  <ConfirmProvider>
-                    <AuthGate>
-                      <ThemedStatusBar />
-                      <NotificationDeepLinkRouter />
-                      {/* Stack so the camera screen can present as a fullScreenModal
-                          that covers the native tab bar. All other routes are
-                          auto-discovered and inherit default options. */}
-                      <Stack screenOptions={{ headerShown: false }}>
-                        <Stack.Screen
-                          name="capture"
-                          options={{
-                            presentation: 'fullScreenModal',
-                            animation: 'slide_from_bottom',
-                            gestureEnabled: false,
-                          }}
-                        />
-                      </Stack>
-                    </AuthGate>
-                  </ConfirmProvider>
-                </WeatherProvider>
-                </ActiveLocationProvider>
-              </SettingsProvider>
-              </PurchasesProvider>
-            </AuthProvider>
-            </FoldLayoutProvider>
-          </SafeAreaProvider>
-        </ThemeProvider>
-      </GestureHandlerRootView>
-    </ErrorBoundary>
+    <View style={{ flex: 1 }}>
+      {fontsLoaded && (
+        <ErrorBoundary>
+          <GestureHandlerRootView style={{ flex: 1 }}>
+            <ThemeProvider>
+              <SafeAreaProvider>
+                <FoldLayoutProvider>
+                <AuthProvider>
+                  <PurchasesProvider>
+                  <SettingsProvider>
+                    <ActiveLocationProvider>
+                    <WeatherProvider>
+                      <ConfirmProvider>
+                        <AuthGate>
+                          <ThemedStatusBar />
+                          <NotificationDeepLinkRouter />
+                          {/* Stack so the camera screen can present as a fullScreenModal
+                              that covers the native tab bar. All other routes are
+                              auto-discovered and inherit default options. */}
+                          <Stack screenOptions={{ headerShown: false }}>
+                            <Stack.Screen
+                              name="capture"
+                              options={{
+                                presentation: 'fullScreenModal',
+                                animation: 'slide_from_bottom',
+                                gestureEnabled: false,
+                              }}
+                            />
+                          </Stack>
+                        </AuthGate>
+                      </ConfirmProvider>
+                    </WeatherProvider>
+                    </ActiveLocationProvider>
+                  </SettingsProvider>
+                  </PurchasesProvider>
+                </AuthProvider>
+                </FoldLayoutProvider>
+              </SafeAreaProvider>
+            </ThemeProvider>
+          </GestureHandlerRootView>
+        </ErrorBoundary>
+      )}
+      <LaunchSplash />
+    </View>
   );
 });
 

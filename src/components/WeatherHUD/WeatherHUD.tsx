@@ -105,6 +105,7 @@ import {
 import { fToC } from '../../lib/units';
 import { humanizeCondition } from '../../lib/weather/humanizeCondition';
 import { makeStyles } from './WeatherHUD.styles';
+import { isLaunchDone, launchWeatherFor, markLaunchReady, useLaunchCovering } from '../../lib/launchSplash';
 import type { ScrollViewRef } from '../../types/nativeRefs';
 
 /**
@@ -658,7 +659,10 @@ const WeatherHUD = ({
         fromHsl.value = snapshot;
         toHsl.value = flattenHsl(targetGradient);
         progress.value = 0;
-        if (reduceMotion) {
+        // Under the cold-start splash, the first sky is already in place when
+        // the logo's eye opens onto it; the sweep would happen unseen and then
+        // show up as a dark sky through the eye.
+        if (reduceMotion || (isFirstPaint && !isLaunchDone())) {
             // Snap straight to the destination gradient — no animated hue sweep.
             progress.value = 1;
         } else {
@@ -699,13 +703,21 @@ const WeatherHUD = ({
 
     // Tell the parent the first load has settled (success or error), so it can
     // drop its single loading gate. Fires once.
+    // The same moment opens the cold-start splash (components/LaunchSplash) on
+    // this weather; only the first Home to settle counts, so a city switch
+    // (which remounts this) never replays it.
     const readyFiredRef = useRef(false);
     useEffect(() => {
         if (!loading && !readyFiredRef.current) {
             readyFiredRef.current = true;
             onReady?.();
+            markLaunchReady(weather ? launchWeatherFor(bgCondition, bgIsDay) : null);
         }
     }, [loading, onReady]);
+
+    // While the splash still covers the screen, this loader stays hidden: the
+    // splash is the loader, and the eye must open onto the sky, not a sun.
+    const launchCovering = useLaunchCovering();
 
     // Spinner rotation for the inline loading indicator.
     //
@@ -1660,7 +1672,7 @@ const WeatherHUD = ({
 
             {/* Transparent loading spinner — sits over the animating gradient.
                 Suppressed when a parent owns the loading gate (showInlineLoader). */}
-            {showInlineLoader && loaderMounted && (
+            {showInlineLoader && loaderMounted && !launchCovering && (
                 <RNAnimated.View
                     style={[st.loadingOverlay, { opacity: loadingOpacity }]}
                     pointerEvents={loading ? 'auto' : 'none'}
