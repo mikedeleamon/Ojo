@@ -46,6 +46,8 @@ import { useFoldLayout } from '../../context/FoldLayoutContext';
 import { useSideRail } from '../../hooks/useSideRail';
 import { useStackedHome } from '../../hooks/useStackedHome';
 import MinimizedWeatherDisplay from '../MinimizedWeatherDisplay/MinimizedWeatherDisplay';
+import NextHourChart from '../MinimizedWeatherDisplay/NextHourChart';
+import { readNextHour, rainBadgeFor, nextHourSpoken } from '../../lib/weather/nextHour';
 import SunEventTile from '../SunEventTile/SunEventTile';
 import ShareToInstagramSheet from '../ShareCard/ShareToInstagramSheet';
 import WeatherForecastShareCard from '../ShareCard/WeatherForecastShareCard';
@@ -73,7 +75,7 @@ import { gradientFor, footerBgFor } from './weatherPalette';
 import { accentFromGradient } from '../../lib/weather/accentColor';
 import { backdropLayersFor, NO_LAYERS } from '../../lib/weather/backdropLayers';
 import { SNOW_GROUPS } from '../../lib/weather/backdropSpec';
-import { devCondition, devIsDay, devScene, devSun, devTempF } from '../../lib/debug/devWeatherOverride';
+import { devCondition, devIsDay, devScene, devRain, devSun, devTempF } from '../../lib/debug/devWeatherOverride';
 import { edgeSplashes, glassEffectFor } from '../../lib/weather/weatherGlass';
 import WeatherGlassOverlay from '../WeatherGlass/WeatherGlassOverlay';
 import RainEdgeSplash, { SPLASH_RISE } from '../WeatherGlass/RainEdgeSplash';
@@ -473,8 +475,10 @@ const WeatherHUD = ({
                 if (!wRes0.data) throw new Error('Empty response');
                 // DEV TOOL: EXPO_PUBLIC_DEV_SCENE swaps in a consistent fake scene; a no-op otherwise.
                 const scene = devScene(wRes0.data, fRes0.data ?? [], dRes0.data ?? []);
-                const w = scene.current;
-                const fRes = { data: scene.hourly };
+                // DEV TOOL: EXPO_PUBLIC_DEV_RAIN fakes the rain lens's data; a no-op otherwise.
+                const rain = devRain(scene.current, scene.hourly);
+                const w = rain.current;
+                const fRes = { data: rain.hourly };
                 const dRes = { data: scene.daily };
 
                 const events = extractSunEvents(dRes.data ?? []);
@@ -900,6 +904,86 @@ const WeatherHUD = ({
             (a, b) => new Date(a.time).getTime() - new Date(b.time).getTime(),
         );
     }, [forecasts, sunEvents, isMetric]);
+
+    // ── Rain lens ────────────────────────────────────────────────────────────
+    // Tapping Now swaps every hour's temperature for its chance of rain; where
+    // rain starts or stops within the hour, Now also opens a minute-by-minute
+    // chart. The badge on Now only ever carries news. Rules live in
+    // lib/weather/nextHour so they can be tested without rendering.
+    const [rainLens, setRainLens] = useState(false);
+    // The swap animates only once the lens has been used, so the strip doesn't
+    // fade in on every load.
+    const [lensUsed, setLensUsed] = useState(false);
+    useEffect(() => setRainLens(false), [place]);
+
+    // Countdowns ("12m") have to move with the clock. Only ticks while there's
+    // next-hour data to count down from.
+    const nextHourData = weather?.NextHour;
+    const [minuteNow, setMinuteNow] = useState(() => Date.now());
+    useEffect(() => {
+        if (!nextHourData) return;
+        const sync = () => setMinuteNow(Date.now());
+        sync();
+        const timer = setInterval(sync, 30_000);
+        const sub = AppState.addEventListener('change', (next) => {
+            if (next === 'active') sync();
+        });
+        return () => {
+            clearInterval(timer);
+            sub.remove();
+        };
+    }, [nextHourData]);
+    const nextHour = useMemo(() => readNextHour(nextHourData, minuteNow), [nextHourData, minuteNow]);
+
+    // Each hour's chance by its offset from the hour now (0 = Now).
+    const chanceByOffset = useMemo(() => {
+        const out: (number | undefined)[] = [];
+        for (const f of forecasts) {
+            const off = hourBucketOf(f.DateTime) - hourBucket;
+            if (off >= 0 && off < 48) out[off] = f.PrecipitationProbability;
+        }
+        return out;
+    }, [forecasts, hourBucket]);
+    // Older servers and cached snapshots have no hourly chance: no lens at all.
+    const lensAvailable = typeof chanceByOffset[0] === 'number';
+    const rainBadge = lensAvailable ? rainBadgeFor(nextHour, !!nextHour, chanceByOffset) : null;
+    const laterHourTime =
+        rainBadge?.kind === 'later'
+            ? forecasts.find((f) => hourBucketOf(f.DateTime) - hourBucket === rainBadge.hourIndex)?.DateTime
+            : undefined;
+    const badgeText =
+        rainBadge === null
+            ? null
+            : rainBadge.kind === 'later'
+              ? laterHourTime
+                  ? new Date(laterHourTime).toLocaleString('en-US', { hour: 'numeric', hour12: true })
+                  : null
+              : rainBadge.text;
+    const lensOn = lensAvailable && rainLens;
+    const nowChartOpen = lensOn && !!nextHour?.news;
+
+    // Rain later: turning the lens on glides the strip to that hour.
+    const stripRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+    const stripWidth = useRef(0);
+    const tileX = useRef(new Map<number, { x: number; w: number }>());
+    const toggleRainLens = useCallback(() => {
+        setLensUsed(true);
+        setRainLens((on) => {
+            const next = !on;
+            const target = next && rainBadge?.kind === 'later' ? tileX.current.get(rainBadge.hourIndex) : undefined;
+            const x = target ? Math.max(0, target.x - (stripWidth.current - target.w) / 2) : 0;
+            setTimeout(() => stripRef.current?.scrollTo({ x, animated: true }), 30);
+            return next;
+        });
+    }, [rainBadge]);
+    const nowSpoken = [
+        nextHour?.news ? nextHourSpoken(nextHour.news) : null,
+        rainBadge?.kind === 'chance' ? `${rainBadge.text} chance of rain this hour` : null,
+        rainBadge?.kind === 'later' && badgeText ? `Rain likely at ${badgeText}` : null,
+        lensOn ? 'Showing the chance of rain for every hour. Double tap for temperatures.' : 'Double tap for the chance of rain each hour.',
+    ]
+        .filter(Boolean)
+        .join('. ');
 
     // Full-screen star backdrop for clear nights; storm backdrop for thunder;
     // light-rain backdrop for plain rain; drizzle backdrop for drizzle. All
@@ -1373,57 +1457,83 @@ const WeatherHUD = ({
         {stripItems.length > 0 && (
             <View>
                 <ScrollView
+                    ref={stripRef}
                     horizontal
                     showsHorizontalScrollIndicator={false}
+                    // Room above the tiles for the badge on Now's corner,
+                    // without moving the strip.
+                    style={st.forecastStripScroll}
+                    onLayout={(e) => { stripWidth.current = e.nativeEvent.layout.width; }}
                     contentContainerStyle={[st.forecastStrip, stacked && st.forecastStripStacked]}
                 >
-                    {stripItems.map((item) =>
-                        item.kind === 'forecast' ? (
+                    {stripItems.map((item) => {
+                        if (item.kind !== 'forecast') {
+                            return (
+                                <SunEventTile
+                                    key={`s-${item.sun.kind}-${item.time}`}
+                                    time={item.time}
+                                    temperature={item.temp}
+                                    tempUnit={isMetric ? 'C' : 'F'}
+                                    disableGlass={!perf.glass}
+                                    onLightSky={lightSky}
+                                />
+                            );
+                        }
+                        // Hours from now: 0 is Now. Derived from the clock, not
+                        // from position: index 0 is only "now" while the data is
+                        // fresh, and mislabelling a past hour "Now" is what hid
+                        // the staleness.
+                        const offset = hourBucketOf(item.data.DateTime) - hourBucket;
+                        const isNow = offset === 0;
+                        const showNowLens = isNow && lensAvailable;
+                        return (
                             <MinimizedWeatherDisplay
                                 key={`f-${item.time}`}
                                 weather={item.data.IconPhrase}
                                 temperature={
                                     isMetric
-                                        ? fToC(
-                                              item.data
-                                                  .Temperature
-                                                  .Value,
-                                          )
-                                        : item.data.Temperature
-                                              .Value
+                                        ? fToC(item.data.Temperature.Value)
+                                        : item.data.Temperature.Value
                                 }
                                 time={item.data.DateTime}
-                                tempUnit={
-                                    isMetric
-                                        ? 'C'
-                                        : item.data.Temperature
-                                              .Unit
-                                }
+                                tempUnit={isMetric ? 'C' : item.data.Temperature.Unit}
                                 isDay={item.data.IsDaylight}
-                                // Derived from the clock, not
-                                // from position: index 0 is only
-                                // "now" while the data is fresh,
-                                // and mislabelling a past hour
-                                // "Now" is what hid the staleness.
-                                isNow={
-                                    hourBucketOf(
-                                        item.data.DateTime,
-                                    ) === hourBucket
+                                isNow={isNow}
+                                disableGlass={!perf.glass}
+                                onLightSky={lightSky}
+                                rainChance={item.data.PrecipitationProbability}
+                                lensOn={lensOn}
+                                animateSwap={lensUsed}
+                                // A ripple out from Now; behind the chart when Now opens one.
+                                swapDelay={Math.max(0, offset) * 22 + (nowChartOpen ? 120 : 0)}
+                                badge={showNowLens ? badgeText : undefined}
+                                hint={showNowLens && !badgeText}
+                                onPress={showNowLens ? toggleRainLens : undefined}
+                                accessibilityLabel={
+                                    showNowLens
+                                        ? `Now, ${isMetric ? fToC(item.data.Temperature.Value) : item.data.Temperature.Value} degrees. ${nowSpoken}`
+                                        : undefined
                                 }
-                                disableGlass={!perf.glass}
-                                onLightSky={lightSky}
+                                chart={
+                                    showNowLens && nextHour !== null ? (
+                                        <NextHourChart
+                                            open={nowChartOpen}
+                                            view={nextHour}
+                                            color={colors.saveBtnText}
+                                        />
+                                    ) : undefined
+                                }
+                                onLayout={
+                                    rainBadge?.kind === 'later' && offset === rainBadge.hourIndex
+                                        ? (e) => {
+                                              const { x, width } = e.nativeEvent.layout;
+                                              tileX.current.set(offset, { x, w: width });
+                                          }
+                                        : undefined
+                                }
                             />
-                        ) : (
-                            <SunEventTile
-                                key={`s-${item.sun.kind}-${item.time}`}
-                                time={item.time}
-                                temperature={item.temp}
-                                tempUnit={isMetric ? 'C' : 'F'}
-                                disableGlass={!perf.glass}
-                                onLightSky={lightSky}
-                            />
-                        ),
-                    )}
+                        );
+                    })}
                 </ScrollView>
             </View>
         )}

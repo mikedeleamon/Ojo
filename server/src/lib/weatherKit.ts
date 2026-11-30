@@ -19,6 +19,7 @@
  * verbatim (e.g. "MostlyClear", "HeavyRain", "PartlyCloudy").
  */
 
+import { normaliseNextHour, NormalisedNextHour, WKNextHour } from './nextHour';
 import axios from 'axios';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
@@ -87,7 +88,7 @@ export function invalidateAuthToken(): void {
 
 const wk = axios.create({ baseURL: WEATHERKIT_BASE, timeout: 8_000 });
 
-type DataSet = 'currentWeather' | 'forecastHourly' | 'forecastDaily';
+type DataSet = 'currentWeather' | 'forecastHourly' | 'forecastDaily' | 'forecastNextHour';
 
 interface WKCurrent {
   asOf: string;
@@ -133,6 +134,8 @@ interface WKResponse {
   currentWeather?: WKCurrent;
   forecastHourly?: { hours: WKHour[] };
   forecastDaily?:  { days: WKDay[] };
+  /** Missing where Apple doesn't offer minute-by-minute rain (see nextHour.ts). */
+  forecastNextHour?: WKNextHour;
 }
 
 // ─── Shared cache grid ────────────────────────────────────────────────────────
@@ -271,7 +274,9 @@ async function l2Set(key: string, payload: NormalisedBundle): Promise<void> {
 // misses onto a single request; without it this whole change is a no-op on the
 // main path.
 
-const BUNDLE: DataSet[] = ['currentWeather', 'forecastHourly', 'forecastDaily'];
+// forecastNextHour rides in the same request, so it adds no billable call. Apple
+// only offers it in some countries and leaves the key out elsewhere.
+const BUNDLE: DataSet[] = ['currentWeather', 'forecastHourly', 'forecastDaily', 'forecastNextHour'];
 
 // How far ahead to ask for hourly data. Without an explicit `hourlyEnd`, Apple
 // returns its default window (~24 h) — enough for today, but NOT enough to reach
@@ -302,13 +307,13 @@ async function fetchBundle(
   const sLat = snap(lat);
   const sLon = snap(lon);
 
-  // Key format is versioned: bump the `v5` whenever the cached SHAPE or the
+  // Key format is versioned: bump the `v6` whenever the cached SHAPE or the
   // coordinate grid changes, so stale entries can't be read back. This matters
   // far more now that L2 survives deploys — an in-process Map forgave shape
   // drift on restart, Mongo does not. toFixed keeps the string form stable
   // regardless of float printing (and normalises -0).
   const cacheKey =
-    `wk:v5:${language}:${sLat.toFixed(CACHE_PRECISION)}:${sLon.toFixed(CACHE_PRECISION)}`;
+    `wk:v6:${language}:${sLat.toFixed(CACHE_PRECISION)}:${sLon.toFixed(CACHE_PRECISION)}`;
 
   const cached = ttlGet<NormalisedBundle>(cacheKey);
   if (cached) {
@@ -331,14 +336,28 @@ async function fetchBundle(
         return shared;
       }
 
-      upstreamCalls++;
-      const { data } = await wk.get<WKResponse>(`/${language}/${sLat}/${sLon}`, {
-        params: {
-          dataSets: BUNDLE.join(','),
-          hourlyEnd: new Date(Date.now() + HOURLY_WINDOW_H * HOUR_MS).toISOString(),
-        },
-        headers: { Authorization: `Bearer ${getAuthToken()}` },
-      });
+      const request = (dataSets: DataSet[]) => {
+        upstreamCalls++;
+        return wk.get<WKResponse>(`/${language}/${sLat}/${sLon}`, {
+          params: {
+            dataSets: dataSets.join(','),
+            hourlyEnd: new Date(Date.now() + HOURLY_WINDOW_H * HOUR_MS).toISOString(),
+          },
+          headers: { Authorization: `Bearer ${getAuthToken()}` },
+        });
+      };
+      let data: WKResponse;
+      try {
+        ({ data } = await request(BUNDLE));
+      } catch (err) {
+        // Apple leaves forecastNextHour out where it doesn't offer it rather than
+        // failing the request. If that ever changes and a request is refused,
+        // fall back to the three data sets Home can't do without instead of
+        // losing the weather entirely.
+        if ((err as { response?: { status?: number } })?.response?.status !== 400) throw err;
+        console.warn('[weatherKit] request refused with forecastNextHour; retrying without it');
+        ({ data } = await request(BUNDLE.filter((d) => d !== 'forecastNextHour')));
+      }
 
       if (process.env.WEATHER_DEBUG_HOURS === '1') {
         console.log(
@@ -428,6 +447,8 @@ export interface NormalisedHour {
   Temperature: { Value: number; Unit: 'F' };
   DateTime: string;
   IsDaylight: boolean;
+  /** Chance of precipitation for the hour, 0–100. */
+  PrecipitationProbability: number;
 }
 
 export interface NormalisedDaily {
@@ -454,6 +475,8 @@ export interface NormalisedBundle {
   current: NormalisedCurrent | null;
   hourly:  NormalisedHour[];
   daily:   NormalisedDaily[];
+  /** Minute-by-minute rain for the next hour; null where Apple doesn't offer it. */
+  nextHour: NormalisedNextHour | null;
 }
 
 function normaliseCurrent(c: WKCurrent | undefined): NormalisedCurrent | null {
@@ -515,6 +538,7 @@ function normaliseBundle(data: WKResponse): NormalisedBundle {
       Temperature: { Value: cToF(h.temperature), Unit: 'F' as const },
       DateTime: h.forecastStart,
       IsDaylight: h.daylight,
+      PrecipitationProbability: Math.round((h.precipitationChance ?? 0) * 100),
     })),
     daily: (data?.forecastDaily?.days ?? []).map((d) => ({
       date: d.forecastStart.slice(0, 10),
@@ -528,6 +552,7 @@ function normaliseBundle(data: WKResponse): NormalisedBundle {
       sunrise: d.sunrise,
       sunset:  d.sunset,
     })),
+    nextHour: normaliseNextHour(data?.forecastNextHour),
   };
 }
 
@@ -540,8 +565,16 @@ const hasContent = (b: NormalisedBundle): boolean =>
 // two of them (e.g. the morning-brief cron) pays for one request. Signatures are
 // unchanged, so routes/ and services/ needed no edits.
 
-export async function getCurrent(lat: number, lon: number): Promise<NormalisedCurrent | null> {
-  return (await fetchBundle(lat, lon)).current;
+/** Current conditions, with the next hour's minute-by-minute rain attached as
+ *  `NextHour` where Apple offers it. Riding on /current keeps Home at the same
+ *  three requests; older clients ignore the extra field. */
+export async function getCurrent(
+  lat: number,
+  lon: number,
+): Promise<(NormalisedCurrent & { NextHour?: NormalisedNextHour }) | null> {
+  const bundle = await fetchBundle(lat, lon);
+  if (!bundle.current) return null;
+  return bundle.nextHour ? { ...bundle.current, NextHour: bundle.nextHour } : bundle.current;
 }
 
 /** Returns up to `hours` of hourly forecast starting with the hour currently in

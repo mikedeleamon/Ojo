@@ -73,6 +73,9 @@ export interface CurrentWeather {
   /** Sky covered by cloud, 0–100. */
   CloudCover?: number;
   Visibility?: { Imperial: { Value: number }; Metric: { Value: number } };
+  /** Minute-by-minute rain for the next hour (WeatherKit forecastNextHour).
+   *  Only where Apple offers it, and only from servers that send it. */
+  NextHour?: NextHourRain;
   // AQI / pollen are not provided by Apple WeatherKit. Kept optional so the
   // outfit engine and UI keep compiling; values are always undefined today
   // (and can be backfilled by a secondary provider later without a refactor).
@@ -81,11 +84,24 @@ export interface CurrentWeather {
   PollenCategory?:  string;
 }
 
+/** Next-hour rain, one reading per minute from `start`. */
+export interface NextHourRain {
+  /** Start of the first minute (ISO). Minute i covers [start + i min, start + i + 1 min). */
+  start: string;
+  /** Precipitation intensity per minute, mm/h. */
+  intensity: number[];
+  /** Chance of precipitation per minute, 0–100. */
+  chance: number[];
+}
+
 export interface Forecast {
   IconPhrase: string;        // WeatherKit conditionCode
   Temperature: { Value: number; Unit: string };
   DateTime: string;
   IsDaylight: boolean;
+  /** Chance of precipitation for the hour, 0–100. Optional: older servers and
+   *  cached snapshots don't have it, and the rain lens hides without it. */
+  PrecipitationProbability?: number;
 }
 
 /** One day from the WeatherKit 10-day daily forecast, normalised for Ojo. */

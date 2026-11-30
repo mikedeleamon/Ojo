@@ -108,3 +108,51 @@ export function devSun<S extends { elevationDeg: number; isRising: boolean }>(ac
         ? { ...actual, elevationDeg: FORCED_SUN_DEG, isRising: FORCED_SUN_RISING }
         : actual;
 }
+
+/**
+ * DEV TOOL: fake rain-lens data, for checking Home's Now badge, lens and
+ * minute chart before the server sends them (or where it isn't raining):
+ *
+ *   EXPO_PUBLIC_DEV_RAIN=starts npx expo start --clear
+ *
+ *   starts  rain begins in 12 min and stops 40 min later
+ *   ends    raining now, stops in 25 min
+ *   later   next hour dry, a later hour reaches 60%
+ *   dry     no badge; the lens shows low chances
+ *   nodata  no next-hour data here: the badge falls back to this hour's 70%
+ *
+ * Read only under __DEV__, so a release build ignores it even if it's set.
+ */
+const FORCED_RAIN = __DEV__ ? process.env.EXPO_PUBLIC_DEV_RAIN || null : null;
+
+const RAIN_CHANCES: Record<string, number[]> = {
+    starts: [70, 60, 30, 10, 10, 10, 20, 30, 40, 60, 70, 60, 30],
+    ends: [90, 40, 10, 5, 5, 10, 10, 20, 10, 5, 5, 5, 5],
+    later: [5, 10, 20, 35, 60, 70, 50, 30, 10, 10, 5, 5, 5],
+    dry: [0, 0, 5, 5, 10, 20, 10, 5, 0, 0, 0, 0, 0],
+    nodata: [70, 60, 30, 10, 10, 10, 20, 30, 40, 60, 70, 60, 30],
+};
+
+export function devRain<C extends object, H extends { DateTime: string }>(
+    current: C,
+    hourly: H[],
+): { current: C; hourly: H[] } {
+    const chances = FORCED_RAIN ? RAIN_CHANCES[FORCED_RAIN] : undefined;
+    if (!chances) return { current, hourly };
+    const start = Math.floor(Date.now() / 60_000) * 60_000;
+    const wet = (i: number) =>
+        FORCED_RAIN === 'starts' ? i >= 12 && i < 52 : FORCED_RAIN === 'ends' ? i < 25 : false;
+    // A rise and fall, so the bars look like rain rather than a block.
+    const intensity = Array.from({ length: 75 }, (_, i) =>
+        wet(i) ? Math.round((0.6 + 2.4 * Math.sin((Math.PI * ((i % 40) + 1)) / 41)) * 100) / 100 : 0,
+    );
+    const nextHour = {
+        start: new Date(start).toISOString(),
+        intensity,
+        chance: intensity.map((v) => (v > 0 ? 80 : 5)),
+    };
+    return {
+        current: FORCED_RAIN === 'nodata' ? current : { ...current, NextHour: nextHour },
+        hourly: hourly.map((h, i) => ({ ...h, PrecipitationProbability: chances[i % chances.length] })),
+    };
+}

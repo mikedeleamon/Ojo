@@ -2,6 +2,9 @@ import { StyleSheet } from 'react-native';
 import { ColorTokens, fonts, fontSizes, spacing } from '../../theme/tokens';
 import { LIGHT_SKY_SCRIM } from '../../lib/weather/skyContrast';
 
+/** Space above the hour tiles for the badge on Now (it overhangs by 7 pt). */
+const STRIP_BADGE_ROOM = 8;
+
 export const makeStyles = (colors: ColorTokens) => StyleSheet.create({
     root: { flex: 1 },
     contentLayer: { flex: 1 },
@@ -235,8 +238,12 @@ export const makeStyles = (colors: ColorTokens) => StyleSheet.create({
         flexDirection: 'row',
         gap: 8,
         paddingHorizontal: spacing.md,
+        // Room for the rain badge that sits on Now's top-right corner; the
+        // ScrollView's negative margin below gives it back, so the tiles stay put.
+        paddingTop: STRIP_BADGE_ROOM,
         paddingBottom: spacing.md,
     },
+    forecastStripScroll: { marginTop: -STRIP_BADGE_ROOM },
     forecastStripStacked: { paddingBottom: 14 },
     details: {
         marginHorizontal: spacing.md,
