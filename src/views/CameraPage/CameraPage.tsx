@@ -7,7 +7,16 @@
  *     hardware is released the moment the user dismisses or background.
  *   - Close (X) → dismisses the fullScreenModal back to /(tabs).
  *
- * Flow:
+ * Two modes:
+ *
+ * Rapid capture (the Add tab and Closet's +): the camera stays open. Each shot,
+ * and each photo picked from the library (several at once), joins a batch;
+ * Ojo labels and uploads them one by one in the background while the person
+ * keeps shooting; a strip shows the batch, and Review opens one screen
+ * (BatchReview) to check them, unsure ones first, and add them all.
+ * See lib/captureBatch.ts.
+ *
+ * One piece (?from=onboarding|gap, which ask for a specific piece):
  *   shutter / swipe / gallery  →  photo, downsized, straight to ArticleModal
  *   Crop on the photo (optional) → CropPreview → back to ArticleModal
  *   Save & add another          →  camera again, with an "N added" count
@@ -31,6 +40,7 @@ import {
   TextInput,
   Image,
   ActivityIndicator,
+  ScrollView,
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -56,12 +66,29 @@ import { useClosetLimits } from '../../hooks/useClosetLimits';
 import { FREE_ITEM_LIMIT, UPGRADE_ROUTE } from '../../config/limits';
 import { hapticImpact, hapticSuccess } from '../../lib/haptics';
 import axios from '../../api/client';
-import { auth } from '../../lib/auth';
+import { auth, getErrorMessage } from '../../lib/auth';
 import { useTheme } from '../../theme/ThemeContext';
 import { useFoldLayout } from '../../context/FoldLayoutContext';
 import { markCameraReturning } from '../../lib/cameraTabReturn';
-import { pickImage, showAccessDeniedAlert, MAX_FILE_BYTES } from '../../lib/imageService';
-import { ArticleFormData } from '../../types';
+import {
+  pickImage,
+  pickImages,
+  showAccessDeniedAlert,
+  uploadImageToR2,
+  MAX_FILE_BYTES,
+} from '../../lib/imageService';
+import {
+  importLimit,
+  isAddable,
+  isUnsure,
+  isWorking,
+  newBatchKey,
+  roomLeft,
+  type BatchItem,
+} from '../../lib/captureBatch';
+import { identifyPhoto, applyIdentification } from '../../components/ArticleModal/identify';
+import BatchReview from './BatchReview';
+import { ArticleFormData, ClothingArticle } from '../../types';
 import { fonts, fontSizes, fontWeights, radius, spacing } from '../../theme/tokens';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -325,6 +352,20 @@ interface ImageData {
   width:    number;
   height:   number;
 }
+
+/** A blank form for a batch piece; Ojo's guess fills it in. */
+const EMPTY_FORM: ArticleFormData = {
+  name: '',
+  clothingType: '',
+  topOrBottom: '',
+  clothingCategories: [],
+  fabricType: '',
+  color: '',
+  gender: 'Unisex',
+  isAccessory: false,
+  merchant: '',
+  imageUrl: '',
+};
 
 /** Longest edge of the photo that's uploaded when the crop is skipped. */
 const MAX_PHOTO_EDGE = 1600;
@@ -712,8 +753,21 @@ export default function CameraPage() {
   const [cropping,   setCropping]   = useState(false);
   const [addedCount, setAddedCount] = useState(0);
 
+  // Rapid capture: on unless the camera was opened to ask for one piece.
+  const rapid = !fromParam;
+  const [batch,      setBatch]      = useState<BatchItem[]>([]);
+  const [reviewing,  setReviewing]  = useState(false);
+  const [editingKey, setEditingKey] = useState<string | null>(null);
+  const [adding,     setAdding]     = useState(false);
+  const [batchNote,  setBatchNote]  = useState<string | null>(null);
+  const workingRef = useRef(false);
+  const mountedRef = useRef(true);
+  useEffect(() => () => { mountedRef.current = false; }, []);
+
   const { closets, loading: closetsLoading, addArticle, createCloset } = useClosets();
-  const { canAddItem, itemLimit } = useClosetLimits();
+  const { canAddItem, itemLimit, itemCount } = useClosetLimits();
+  // Pieces this sitting can still take before the free cap.
+  const room = roomLeft(itemCount, itemLimit, batch.length);
   // Prefer the closet the user launched from (passed by the Closet tab's add
   // chooser); fall back to the preferred/first closet for the global Add tab.
   const targetCloset = useMemo(
@@ -754,8 +808,135 @@ export default function CameraPage() {
     router.dismissTo('/(tabs)/closet');
   }, [fromParam, dismiss, router]);
 
-  // ✕ after adding pieces counts as finishing, so they're on screen next.
-  const closeCamera = addedCount > 0 ? finish : dismiss;
+  // ✕ after adding pieces counts as finishing, so they're on screen next. With
+  // an unsaved batch it asks first rather than dropping the photos silently.
+  const leave = addedCount > 0 ? finish : dismiss;
+  const closeCamera = useCallback(() => {
+    if (batch.length === 0) {
+      leave();
+      return;
+    }
+    Alert.alert(
+      `Discard ${batch.length} piece${batch.length === 1 ? '' : 's'}?`,
+      "They haven't been added to your closet yet.",
+      [
+        { text: 'Review them', onPress: () => setReviewing(true) },
+        { text: 'Discard', style: 'destructive', onPress: leave },
+      ],
+    );
+  }, [batch.length, leave]);
+
+  // ── Batch: background labelling and upload ─────────────────────────────────
+  const updateItem = useCallback((key: string, patch: Partial<BatchItem>) => {
+    if (!mountedRef.current) return;
+    setBatch(prev => prev.map(i => (i.key === key ? { ...i, ...patch } : i)));
+  }, []);
+
+  const addToBatch = useCallback((src: { localUri: string; width: number; height: number }) => {
+    setBatch(prev => [
+      ...prev,
+      {
+        key: newBatchKey(),
+        localUri: src.localUri,
+        dataUri: '',
+        width: src.width,
+        height: src.height,
+        status: 'waiting',
+        form: { ...EMPTY_FORM },
+      },
+    ]);
+  }, []);
+
+  // One piece at a time, in shooting order: downsize, label, upload. One at a
+  // time keeps the classifier and the network from competing with the camera.
+  useEffect(() => {
+    if (workingRef.current) return;
+    const next = batch.find(i => i.status === 'waiting');
+    const closetId = targetCloset?._id;
+    if (!next || !closetId) return;
+    workingRef.current = true;
+    (async () => {
+      let item = next;
+      try {
+        updateItem(item.key, { status: 'identifying' });
+        const prepared = await preparePhoto(item);
+        item = { ...item, localUri: prepared.localUri, dataUri: prepared.uri, width: prepared.width, height: prepared.height };
+        updateItem(item.key, { localUri: item.localUri, dataUri: item.dataUri, width: item.width, height: item.height });
+        try {
+          const result = await identifyPhoto(item.localUri, item.width, item.height);
+          item = { ...item, form: applyIdentification(item.form, result) };
+          updateItem(item.key, { form: item.form });
+        } catch {
+          // No guess: the piece still uploads and asks for a type in review.
+        }
+        updateItem(item.key, { status: 'uploading' });
+        const url = await uploadImageToR2(item.dataUri, closetId);
+        updateItem(item.key, url
+          ? { status: 'ready', imageUrl: url, form: { ...item.form, imageUrl: url } }
+          : { status: 'failed', error: "The photo didn't upload. Tap to try again." });
+      } catch (err) {
+        updateItem(item.key, { status: 'failed', error: getErrorMessage(err, "Couldn't read this photo. Tap to try again.") });
+      } finally {
+        workingRef.current = false;
+        // Wake the effect for the next waiting piece.
+        if (mountedRef.current) setBatch(prev => [...prev]);
+      }
+    })();
+  }, [batch, targetCloset, updateItem]);
+
+  const retryItem = useCallback((key: string) => {
+    updateItem(key, { status: 'waiting', error: undefined });
+  }, [updateItem]);
+
+  const removeItem = useCallback((key: string) => {
+    setBatch(prev => {
+      const next = prev.filter(i => i.key !== key);
+      if (next.length === 0) setReviewing(false);
+      return next;
+    });
+  }, []);
+
+  // Add every piece that's ready, in shooting order. If the server refuses one
+  // (the cap was reached from another device, or the network dropped), stop,
+  // keep what was added, and say how many weren't.
+  const addBatch = useCallback(async () => {
+    const closetId = targetCloset?._id;
+    if (!closetId || adding) return;
+    const ready = batch.filter(isAddable);
+    setAdding(true);
+    setBatchNote(null);
+    const added = new Set<string>();
+    let failure: string | null = null;
+    for (const item of ready) {
+      try {
+        await addArticle(closetId, {
+          ...item.form,
+          imageUrl: item.imageUrl ?? item.form.imageUrl,
+          clothingCategory: item.form.clothingCategories[0] ?? '',
+        });
+        added.add(item.key);
+      } catch (err) {
+        failure = getErrorMessage(err, "Couldn't add this piece.");
+        break;
+      }
+    }
+    if (!mountedRef.current) return;
+    setAdding(false);
+    setAddedCount(n => n + added.size);
+    const left = batch.filter(i => !added.has(i.key));
+    setBatch(left);
+    if (left.length === 0) {
+      hapticSuccess();
+      finish();
+      return;
+    }
+    const notAdded = left.length;
+    setBatchNote(
+      failure
+        ? `Added ${added.size}. ${notAdded} weren't added: ${failure}`
+        : `Added ${added.size}. ${notAdded} still need${notAdded === 1 ? 's' : ''} a look.`,
+    );
+  }, [targetCloset, adding, batch, addArticle, finish]);
 
   // Downsize and open the add sheet. Shared by the shutter and the library.
   const openPhoto = useCallback(async (src: ImageData) => {
@@ -781,6 +962,11 @@ export default function CameraPage() {
       });
       if (!shot?.uri) return;
       hapticImpact();   // tactile "thunk" confirming the shutter fired
+      if (rapid) {
+        // Straight into the batch; the camera is ready for the next piece.
+        addToBatch({ localUri: shot.uri, width: shot.width, height: shot.height });
+        return;
+      }
       await openPhoto({
         uri:      shot.uri,           // local URI is enough for display and crop
         localUri: shot.uri,
@@ -792,10 +978,30 @@ export default function CameraPage() {
     } finally {
       setCapturing(false);
     }
-  }, [capturing, openPhoto]);
+  }, [capturing, openPhoto, rapid, addToBatch]);
 
   // ── Pick from gallery ──────────────────────────────────────────────────────
   const handleGallery = useCallback(async () => {
+    if (rapid) {
+      // Batch import: several photos at once, up to IMPORT_MAX or the free
+      // slots left, whichever is smaller.
+      if (room <= 0) {
+        Alert.alert('No free slots left', 'Add or remove the pieces in this batch first.');
+        return;
+      }
+      const picked = await pickImages(importLimit(room));
+      if (picked.denied) {
+        showAccessDeniedAlert('library');
+        return;
+      }
+      if (picked.error) {
+        Alert.alert('Error', picked.error);
+        return;
+      }
+      picked.photos.slice(0, importLimit(room)).forEach(addToBatch);
+      if (picked.photos.length > 0) setReviewing(true);
+      return;
+    }
     // No forced square crop here either: the photo comes as it is and is
     // downsized like a capture; Crop on the add sheet is there if wanted.
     const result = await pickImage({ crop: false });
@@ -820,7 +1026,7 @@ export default function CameraPage() {
         setCapturing(false);
       }
     }
-  }, [openPhoto]);
+  }, [openPhoto, rapid, room, addToBatch]);
 
   // ── Swipe-up gesture → gallery ────────────────────────────────────────────
   const swipeUp = Gesture.Pan().onEnd(e => {
@@ -898,6 +1104,47 @@ export default function CameraPage() {
   }
   if (!targetCloset) return inSecondaryPane(<NoClosetScreen onClose={dismiss} />);
 
+  // ── Batch review ───────────────────────────────────────────────────────────
+  if (reviewing && batch.length > 0) {
+    const editing = editingKey ? batch.find(i => i.key === editingKey) : null;
+    return inSecondaryPane(
+      <>
+        <BatchReview
+          items={batch}
+          adding={adding}
+          message={batchNote}
+          onBack={() => { setReviewing(false); setBatchNote(null); }}
+          onEdit={setEditingKey}
+          onRemove={removeItem}
+          onRetry={retryItem}
+          onAddAll={addBatch}
+        />
+        {editing ? (
+          // The regular form, prefilled, for one piece in the batch. Saving
+          // here only updates the batch; nothing reaches the closet until
+          // "Add N pieces".
+          <ArticleModal
+            key={editing.key}
+            closetId={targetCloset._id}
+            initialData={{ ...editing.form, _id: editing.key, imageUrl: editing.imageUrl ?? '' } as unknown as ClothingArticle}
+            onClose={() => setEditingKey(null)}
+            onSubmit={async (data) => {
+              updateItem(editing.key, {
+                form: { ...data, identificationConfidence: 1 },
+                imageUrl: data.imageUrl || editing.imageUrl,
+              });
+              setEditingKey(null);
+            }}
+            onDelete={async () => {
+              removeItem(editing.key);
+              setEditingKey(null);
+            }}
+          />
+        ) : null}
+      </>,
+    );
+  }
+
   // ── Optional crop, opened from the add sheet ──────────────────────────────
   if (photo && original && cropping) {
     return (
@@ -932,9 +1179,9 @@ export default function CameraPage() {
         </Pressable>
 
         <Pressable
-          style={[st.shutter, capturing && { opacity: 0.6 }]}
+          style={[st.shutter, (capturing || (rapid && room <= 0)) && { opacity: 0.6 }]}
           onPress={handleCapture}
-          disabled={capturing}
+          disabled={capturing || (rapid && room <= 0)}
           accessibilityRole="button"
           accessibilityLabel="Take photo"
         >
@@ -1026,9 +1273,11 @@ export default function CameraPage() {
           )}
 
           {/* Swipe hint above the control bar */}
-          <View style={[st.swipeHint, { bottom: barBottom + 80 }]}>
-            <Text style={st.swipeHintText}>↑  swipe for library</Text>
-          </View>
+          {batch.length === 0 ? (
+            <View style={[st.swipeHint, { bottom: barBottom + 80 }]}>
+              <Text style={st.swipeHintText}>↑  swipe for library</Text>
+            </View>
+          ) : null}
 
           {capturing ? (
             <View style={st.busy} pointerEvents="none">
@@ -1038,14 +1287,47 @@ export default function CameraPage() {
         </View>
       </GestureDetector>
 
-      {/* What to shoot, or how many pieces this sitting has added. */}
-      {addedCount > 0 || hintParam ? (
+      {/* What to shoot, or how many pieces this sitting has. */}
+      {batch.length > 0 || addedCount > 0 || hintParam ? (
         <View style={[st.topPill, { top: closeTop + 7 }]} pointerEvents="none">
           <Text style={st.topPillText} accessibilityLiveRegion="polite">
-            {addedCount > 0
-              ? `${addedCount} added · next piece`
-              : hintParam}
+            {batch.length > 0
+              ? `${batch.length} in this batch${Number.isFinite(room) && room <= 3 ? ` · ${room} free slot${room === 1 ? '' : 's'} left` : ''}`
+              : addedCount > 0
+                ? `${addedCount} added · next piece`
+                : hintParam}
           </Text>
+        </View>
+      ) : null}
+
+      {/* The batch so far, newest last, and the way to review it. */}
+      {rapid && batch.length > 0 ? (
+        <View style={[st.strip, { bottom: barBottom + 104 }]}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={st.stripRow}
+            style={{ flex: 1 }}
+          >
+            {batch.map(item => (
+              <View key={item.key} style={st.mini}>
+                <Image source={{ uri: item.localUri }} style={st.miniImg} />
+                {isWorking(item) ? (
+                  <View style={st.miniBusy}><ActivityIndicator size="small" color="#fff" /></View>
+                ) : item.status === 'failed' || isUnsure(item) ? (
+                  <View style={st.miniFlag}><Text style={st.miniFlagText}>{item.status === 'failed' ? '!' : '?'}</Text></View>
+                ) : null}
+              </View>
+            ))}
+          </ScrollView>
+          <Pressable
+            style={st.reviewBtn}
+            onPress={() => setReviewing(true)}
+            accessibilityRole="button"
+            accessibilityLabel={`Review ${batch.length} piece${batch.length === 1 ? '' : 's'}`}
+          >
+            <Text style={st.reviewBtnText}>Review {batch.length}</Text>
+          </Pressable>
         </View>
       ) : null}
 
@@ -1193,6 +1475,43 @@ const st = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(0,0,0,0.25)',
+  },
+  strip: {
+    position: 'absolute',
+    left: spacing.md,
+    right: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    padding: 6,
+    borderRadius: radius.md,
+    backgroundColor: 'rgba(10,10,20,0.55)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.18)',
+  },
+  stripRow: { gap: 6, alignItems: 'center' },
+  mini: { width: 44, height: 44, borderRadius: 10, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.12)' },
+  miniImg: { width: '100%', height: '100%' },
+  miniBusy: {
+    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+    alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.35)',
+  },
+  miniFlag: {
+    position: 'absolute', top: 3, right: 3, width: 15, height: 15, borderRadius: 7.5,
+    alignItems: 'center', justifyContent: 'center', backgroundColor: '#FBBF24',
+  },
+  miniFlagText: { fontSize: 10, fontWeight: '700', color: '#1f1400' },
+  reviewBtn: {
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(255,255,255,0.93)',
+  },
+  reviewBtnText: {
+    fontFamily: fonts.body,
+    fontSize: fontSizes.sm,
+    fontWeight: fontWeights.semibold,
+    color: '#0D1B2A',
   },
   topPill: {
     position: 'absolute',

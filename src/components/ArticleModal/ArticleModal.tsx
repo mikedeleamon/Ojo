@@ -13,7 +13,6 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Svg, Path } from 'react-native-svg';
-import * as ImageManipulator from 'expo-image-manipulator';
 import { View, Text } from '../primitives';
 import {
     pickImage,
@@ -28,7 +27,7 @@ import {
     BodyZone,
     articleCategories,
 } from '../../types';
-import { identifyClothing } from '../../services/clothingIdentifier';
+import { identifyPhoto, applyIdentification } from './identify';
 import { fonts, fontSizes } from '../../theme/tokens';
 import { useTheme } from '../../theme/ThemeContext';
 import CameraIcon from '../icons/CameraIcon';
@@ -46,7 +45,6 @@ import {
     KNOWN_TYPES,
     GARMENT_TO_FORM_TYPE,
     DETECTED_COLOR_TO_FORM,
-    detectedFabricToForm,
 } from './detection';
 
 const BODY_ZONES: BodyZone[] = [
@@ -665,89 +663,9 @@ const ArticleModal = ({
     ) => {
         setIdentifying(true);
         try {
-            // Crop to a centred square covering 80% of the shorter edge. Whatever the
-            // user is photographing — a shirt, a hat, or a shoe held up to the camera —
-            // is almost always the centre of the frame, so a centred crop keeps the
-            // subject in view regardless of where it sits vertically. The previous
-            // "top 55% of height" crop was tuned for full-body product shots and
-            // deliberately excluded shoes, which made the classifier fall back to
-            // clothing classes (boots → shirt, loafers → dress) on single-item photos.
-            const side = Math.min(width, height) * 0.8;
-            const originX = (width - side) / 2;
-            const originY = (height - side) / 2;
-            const cropped = await ImageManipulator.manipulateAsync(
-                localUri,
-                [{ crop: { originX, originY, width: side, height: side } }],
-                { format: ImageManipulator.SaveFormat.JPEG },
-            );
-            const result = await identifyClothing(cropped.uri, {
-                confidenceThreshold: 0.35,
-                maxColors: 3,
-            });
-
-            // Debug — check Metro console to see what ML Kit + palette returned
-            console.log(
-                '[Ojo] identification result:',
-                JSON.stringify(
-                    {
-                        garmentType: result.garmentType,
-                        topLabelText: result.topLabelText,
-                        confidence: result.confidence,
-                        colorsCount: result.colors.length,
-                        colors: result.colors,
-                        fabric: result.fabric.type,
-                        rawLabels: result.rawLabels
-                            .slice(0, 6)
-                            .map(
-                                (l) =>
-                                    `${l.text} (${(l.confidence * 100).toFixed(0)}%)`,
-                            ),
-                    },
-                    null,
-                    2,
-                ),
-            );
-
+            const result = await identifyPhoto(localUri, width, height);
             setTopLabelText(result.topLabelText);
-
-            setForm((f) => {
-                const next = {
-                    ...f,
-                    // Always store raw detection data
-                    detectedGarmentType: result.garmentType,
-                    detectedColors: result.colors,
-                    detectedFabric: result.fabric,
-                    identificationConfidence: result.confidence,
-                };
-
-                // ── Auto-fill clothingType (+ cascading defaults) ──
-                const formType = GARMENT_TO_FORM_TYPE[result.garmentType];
-                if (formType && !f.clothingType) {
-                    next.clothingType = formType;
-                    const defaults = TYPE_DEFAULTS[formType] ?? {};
-                    next.topOrBottom = defaults.topOrBottom ?? f.topOrBottom;
-                    next.gender = defaults.gender ?? 'Unisex';
-                    next.isAccessory = defaults.isAccessory ?? false;
-                    next.bodyZone = defaults.isAccessory
-                        ? ((defaults.bodyZone as BodyZone) ?? f.bodyZone)
-                        : undefined;
-                }
-
-                // ── Auto-fill color (most prominent detected color) ──
-                if (!f.color && result.colors.length > 0) {
-                    const topColor = result.colors[0];
-                    const formColor = DETECTED_COLOR_TO_FORM[topColor.name];
-                    if (formColor) next.color = formColor;
-                }
-
-                // ── Auto-fill fabric ──
-                if (!f.fabricType && result.fabric.type !== 'unknown') {
-                    const formFabric = detectedFabricToForm(result.fabric);
-                    if (formFabric) next.fabricType = formFabric;
-                }
-
-                return next;
-            });
+            setForm((f) => applyIdentification(f, result));
         } catch (err) {
             console.warn('[Ojo] identification failed:', err);
             // Non-fatal — item saves without detected fields

@@ -105,6 +105,41 @@ export const pickImage = async (opts: { crop?: boolean } = {}): Promise<ImageRes
   }
 };
 
+export interface PickedPhoto {
+  localUri: string;
+  width:    number;
+  height:   number;
+}
+
+/**
+ * Several photos at once, as they are (no crop, no base64): the camera's batch
+ * import downsizes each one itself. `limit` is the picker's selection cap.
+ * Resolves `denied` without opening anything when library access is off.
+ */
+export const pickImages = async (
+  limit: number,
+): Promise<{ photos: PickedPhoto[]; denied?: boolean; error?: string }> => {
+  try {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') return { photos: [], denied: true };
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsMultipleSelection: true,
+      selectionLimit: Math.max(1, limit),
+      orderedSelection: true,
+      quality: 1,
+    });
+    if (result.canceled) return { photos: [] };
+    return {
+      photos: result.assets
+        .filter(a => a.uri && a.width && a.height)
+        .map(a => ({ localUri: a.uri, width: a.width, height: a.height })),
+    };
+  } catch (err: unknown) {
+    return { photos: [], error: err instanceof Error ? err.message : 'Failed to pick photos.' };
+  }
+};
+
 export const captureImage = async (): Promise<ImageResult> => {
   try {
     const { status } = await ImagePicker.requestCameraPermissionsAsync();
