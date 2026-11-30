@@ -47,7 +47,7 @@ import { useSideRail } from '../../hooks/useSideRail';
 import { useStackedHome } from '../../hooks/useStackedHome';
 import MinimizedWeatherDisplay from '../MinimizedWeatherDisplay/MinimizedWeatherDisplay';
 import NextHourChart from '../MinimizedWeatherDisplay/NextHourChart';
-import { readNextHour, rainBadgeFor, nextHourSpoken } from '../../lib/weather/nextHour';
+import { readNextHour, rainBadgeFor, nextHourSpoken, nextHourHasRain } from '../../lib/weather/nextHour';
 import SunEventTile from '../SunEventTile/SunEventTile';
 import ShareToInstagramSheet from '../ShareCard/ShareToInstagramSheet';
 import WeatherForecastShareCard from '../ShareCard/WeatherForecastShareCard';
@@ -960,7 +960,7 @@ const WeatherHUD = ({
                   : null
               : rainBadge.text;
     const lensOn = lensAvailable && rainLens;
-    const nowChartOpen = lensOn && !!nextHour?.news;
+    const nowChartOpen = lensOn && nextHourHasRain(nextHour);
 
     // Rain later: turning the lens on glides the strip to that hour.
     const stripRef = useRef<React.ComponentRef<typeof ScrollView>>(null);

@@ -97,6 +97,12 @@ export function readNextHour(nh: NextHourRain | undefined, nowMs: number): NextH
   return { startMs: at(i0), intensity: nh.intensity.slice(i0, end), wetNow, news };
 }
 
+/** Whether Now opens its minute chart: whenever there's rain in the next hour,
+ *  falling now (steady or stopping) or starting. A dry hour has nothing to chart. */
+export function nextHourHasRain(view: NextHourView | null): boolean {
+  return !!view && (view.wetNow || view.news !== null);
+}
+
 export type RainBadge =
   | { kind: 'starts' | 'ends'; text: string }
   /** No next-hour data here: this hour's own chance. */

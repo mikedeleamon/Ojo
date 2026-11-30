@@ -3,6 +3,7 @@ import {
   rainBadgeFor,
   nextHourHeading,
   nextHourSpoken,
+  nextHourHasRain,
   MIN_MINUTES_LEFT,
 } from '../nextHour';
 import type { NextHourRain } from '../../../types';
@@ -87,6 +88,19 @@ describe('rainBadgeFor', () => {
     expect(rainBadgeFor(dry, true, [0, 5, 20])).toBeNull();
     expect(rainBadgeFor(steady, true, [90, 90])).toBeNull();
     expect(rainBadgeFor(null, false, [undefined, undefined])).toBeNull();
+  });
+});
+
+describe('nextHourHasRain', () => {
+  it('opens the chart while it rains, when rain starts, and not on a dry hour', () => {
+    const steady = readNextHour(data([[0, 70]]), START)!;
+    expect(steady.news).toBeNull();
+    expect(nextHourHasRain(steady)).toBe(true);
+    expect(nextHourHeading(steady)).toBe('Rain all hour');
+    expect(nextHourHasRain(readNextHour(data([[0, 25]]), START))).toBe(true);
+    expect(nextHourHasRain(readNextHour(data([[12, 52]]), START))).toBe(true);
+    expect(nextHourHasRain(readNextHour(data([]), START))).toBe(false);
+    expect(nextHourHasRain(null)).toBe(false);
   });
 });
 
