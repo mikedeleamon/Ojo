@@ -44,6 +44,7 @@ import {
 import { CATEGORIES, COLORS, FABRICS, ARTICLE_GENDERS } from '../../lib/colors/palettes';
 import { articleCategories } from '../../types';
 import { SwipeableArticleCard, TileArticleCard } from './ArticleCard';
+import ProgressMeter from './ProgressMeter';
 import { useFoldLayout } from '../../context/FoldLayoutContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIconOnlyNav } from '../../hooks/useIconOnlyNav';
@@ -321,6 +322,14 @@ const ClosetView = ({
             { text: 'Cancel', style: 'cancel' },
         ]);
     };
+
+    // The progress meter's Snap: rapid capture into this closet, with the
+    // suggested piece over the viewfinder. Over the free cap it's the paywall.
+    const handleSnapNext = useCallback((hint: string) => {
+        if (!selected) return;
+        if (!canAddItem) { onUpgrade?.('items'); return; }
+        router.push({ pathname: '/capture', params: { closetId: selected._id, hint } });
+    }, [selected, canAddItem, onUpgrade, router]);
 
     const openAddChooser = () => {
         if (!selected) return;
@@ -823,6 +832,15 @@ const ClosetView = ({
                             refreshing={refreshing}
                             onRefresh={handleRefresh}
                             tintColor={colors.textSecondary as string}
+                        />
+                    ) : undefined
+                }
+                ListHeaderComponent={
+                    selected && selected.articles.length > 0 ? (
+                        <ProgressMeter
+                            closetId={selected._id}
+                            articles={selected.articles}
+                            onSnap={handleSnapNext}
                         />
                     ) : undefined
                 }
