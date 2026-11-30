@@ -58,7 +58,21 @@ import {
 import SwapSheet from './SwapSheet';
 import ShareIcon from '../icons/ShareIcon';
 import CameraIcon from '../icons/CameraIcon';
-import { addHistoryEntry, recentlyWornWithAge, loadHistory } from '../../lib/outfitHistory';
+import { addHistoryEntry, deleteHistoryEntry, recentlyWornWithAge, loadHistory } from '../../lib/outfitHistory';
+import WearPicker from './WearPicker';
+import {
+    draftFromSlots,
+    emptyDraft,
+    entriesToReplace,
+    isUnchanged,
+    newArticles,
+    pickedOutfitResult,
+    placeArticle,
+    slotsFromDraft,
+    type WearDraft,
+} from '../../lib/wearPicker';
+import { useClosetLimits } from '../../hooks/useClosetLimits';
+import { UPGRADE_ROUTE } from '../../config/limits';
 import { recordSuccessfulOutfit, maybeRequestReview } from '../../services/reviewManager';
 import { derivePreferenceProfile, LEARNING_THRESHOLD } from '../../lib/userPreferences';
 import { usePurchases } from '../../context/PurchasesContext';
@@ -1111,6 +1125,11 @@ const OutfitSuggestion = ({ weather, settings, forecasts, daily, city, coords }:
         const articles = opts.slots.map((s) => s.article);
         if (articles.length === 0) return;
         hapticSuccess();
+        // One outfit a day: logging again (from the picker, after "Wore
+        // something else?", or after a relaunch) replaces whatever today
+        // already has, so Insights, Style DNA and the Recap count the day once.
+        const replaceIds = entriesToReplace(history);
+        replaceIds.forEach((id) => { deleteHistoryEntry(id).catch(() => {}); });
         const entry = await addHistoryEntry({
             closetId: opts.closetId,
             closetName: opts.closetName,
@@ -1122,7 +1141,7 @@ const OutfitSuggestion = ({ weather, settings, forecasts, daily, city, coords }:
             engine: opts.engine,
             negatives: opts.negatives,
         });
-        setHistory((prev) => [entry, ...prev]);
+        setHistory((prev) => [entry, ...prev.filter((e) => !replaceIds.includes(e.id))]);
         setLoggedOutfit({ slots: opts.slots, score: opts.score, result: opts.result });
         setWornLogged(true);
     };
@@ -1172,6 +1191,111 @@ const OutfitSuggestion = ({ weather, settings, forecasts, daily, city, coords }:
     const handleUndoLog = () => {
         setWornLogged(false);
     };
+
+    // ── "What did you wear?" picker ──────────────────────────────────────────
+    // Opened by "Wore something else" under the outfit, the same link under
+    // "Logged for today", and the empty-closet card. Ojo's pick (or what was
+    // logged) is filled in; pieces can be swapped, cleared or snapped. See
+    // lib/wearPicker.ts and WearPicker.tsx.
+    const { canAddItem, itemCount, itemLimit } = useClosetLimits();
+    const [pickerOpen, setPickerOpen] = useState(false);
+    const [pickerDraft, setPickerDraft] = useState<WearDraft>(emptyDraft);
+    const [pickerFilled, setPickerFilled] = useState<'ojo' | 'logged' | 'none'>('ojo');
+    // Pieces snapped from the picker this session: tagged "New" in it and
+    // named under "Logged for today".
+    const [snappedIds, setSnappedIds] = useState<ReadonlySet<string>>(new Set());
+    // Closet pieces before the camera opened, so the ones it added can be
+    // dropped into the picker on the way back.
+    const snapBeforeRef = useRef<Set<string> | null>(null);
+    const preferredRef = useRef(preferred);
+    preferredRef.current = preferred;
+
+    const openPicker = (slots: OutfitSlot[], filledWith: 'ojo' | 'logged' | 'none') => {
+        setPickerDraft(draftFromSlots(slots));
+        setPickerFilled(filledWith);
+        setPickerOpen(true);
+    };
+
+    const handlePickerSnap = (hint: string) => {
+        if (!preferred) return;
+        setPickerOpen(false);
+        if (!canAddItem) {
+            nav.push(UPGRADE_ROUTE, { from: 'items' });
+            return;
+        }
+        snapBeforeRef.current = new Set(preferred.articles.map((a) => a._id));
+        nav.push('/capture', { closetId: preferred._id, from: 'wear', hint });
+    };
+
+    // Back from the camera: whatever it added goes where it's worn, and the
+    // picker comes back up. addArticle patches the shared closet store before
+    // the camera closes, so the new pieces are already here.
+    useFocusEffect(
+        useCallback(() => {
+            const before = snapBeforeRef.current;
+            if (!before) return;
+            snapBeforeRef.current = null;
+            const added = newArticles(before, preferredRef.current?.articles ?? []);
+            if (added.length > 0) {
+                setPickerDraft((d) => added.reduce(placeArticle, d));
+                setSnappedIds((prev) => new Set([...prev, ...added.map((a) => a._id)]));
+            }
+            setPickerOpen(true);
+        }, []),
+    );
+
+    const handlePickerUseOjo = () => {
+        setPickerOpen(false);
+        setWornLogged(false);
+    };
+
+    const handlePickerLog = () => {
+        if (!preferred) return;
+        setPickerOpen(false);
+        const pick = activeOutfit && activeOutfit.status === 'ok' ? activeOutfit : null;
+        // Ojo's pick, untouched: the same log as "Wore this today", score and all.
+        if (pick && isUnchanged(pickerDraft, activeSlots)) {
+            handleWoreThis();
+            return;
+        }
+        // Every outfit Ojo showed was passed over, so each still teaches the ranker.
+        const negatives: WearNegative[] = shown
+            .filter((o) => o.status === 'ok' && o.slots.length > 0)
+            .slice(0, 5)
+            .map((o) => ({
+                articleIds: o.slots.map((s) => s.article._id),
+                score: o.score,
+                source: 'shown_not_worn' as const,
+            }));
+        const result = pickedOutfitResult(pickerDraft, pick);
+        logOutfitAsWorn({
+            slots: slotsFromDraft(pickerDraft),
+            score: 0,
+            closetId: preferred._id,
+            closetName: preferred.name,
+            result,
+            context: buildWearContext(weather, effectiveSettings, forecasts),
+            negatives: negatives.length > 0 ? negatives : undefined,
+        });
+    };
+
+    // Rendered by both the outfit card and the empty-closet card.
+    const wearPicker = preferred ? (
+        <WearPicker
+            visible={pickerOpen}
+            draft={pickerDraft}
+            articles={preferred.articles}
+            newIds={snappedIds}
+            canUseOjo={!!activeOutfit && activeOutfit.status === 'ok'}
+            filledWith={pickerFilled}
+            capLabel={itemLimit != null ? `${itemCount} of ${itemLimit} free pieces` : null}
+            onChange={setPickerDraft}
+            onSnap={handlePickerSnap}
+            onUseOjo={handlePickerUseOjo}
+            onLog={handlePickerLog}
+            onClose={() => setPickerOpen(false)}
+        />
+    ) : null;
 
     // Scroll the pager programmatically when activeIdx changes via dot taps or resets
     useEffect(() => {
@@ -1324,6 +1448,8 @@ const OutfitSuggestion = ({ weather, settings, forecasts, daily, city, coords }:
                         title="Here's what to wear today"
                         ctaLabel='Add clothes'
                         onCta={() => nav.push('/(tabs)/closet')}
+                        secondaryLabel='Snap what you’re wearing'
+                        onSecondary={() => openPicker([], 'none')}
                     />
                 ) : (
                     <EmptyState
@@ -1354,6 +1480,7 @@ const OutfitSuggestion = ({ weather, settings, forecasts, daily, city, coords }:
                         }
                     />
                 )}
+                {wearPicker}
             </View>
         );
 
@@ -1395,6 +1522,8 @@ const OutfitSuggestion = ({ weather, settings, forecasts, daily, city, coords }:
     const confirmSlots = loggedOutfit?.slots ?? activeSlots;
     const confirmScore = loggedOutfit?.score ?? activeOutfit.score;
     const confirmArticles = confirmSlots.map((s) => s.article);
+    // Pieces snapped from the picker that are in the logged outfit.
+    const snappedLogged = confirmArticles.filter((a) => snappedIds.has(a._id));
     const repeatCount = history.filter((e) =>
         confirmArticles.every((a) => e.articleIds.includes(a._id)),
     ).length;
@@ -1728,6 +1857,19 @@ const OutfitSuggestion = ({ weather, settings, forecasts, daily, city, coords }:
                             Wore this today
                         </Text>
                     </Pressable>
+                    {/* The way in for pieces Ojo hasn't seen: pick or snap what
+                        was actually worn. A camera mark, not a footnote link. */}
+                    <Pressable
+                        onPress={() => openPicker(activeSlots, 'ojo')}
+                        style={({ pressed }) => [styles.woreElseBtn, pressed && { opacity: 0.6 }]}
+                        hitSlop={6}
+                        accessibilityRole='button'
+                        accessibilityLabel='Wore something else'
+                        accessibilityHint='Pick or snap the pieces you wore'
+                    >
+                        <CameraIcon size={16} color={colors.textPrimary} />
+                        <Text style={styles.woreElseText}>Wore something else</Text>
+                    </Pressable>
                       </View>
                     )}
                 </Animated.View>
@@ -1788,6 +1930,14 @@ const OutfitSuggestion = ({ weather, settings, forecasts, daily, city, coords }:
                                     )}
                                 </View>
 
+                                {snappedLogged.length > 0 && (
+                                    <Text style={styles.confirmAdded}>
+                                        {snappedLogged.length === 1
+                                            ? `${articleDisplayName(snappedLogged[0])} added to your closet`
+                                            : `${snappedLogged.length} pieces added to your closet`}
+                                    </Text>
+                                )}
+
                                 {/* Right after logging is when people want to share
                                     it. The row previews the actual story card (the
                                     same component the share sheet exports, scaled
@@ -1840,20 +1990,22 @@ const OutfitSuggestion = ({ weather, settings, forecasts, daily, city, coords }:
                             )}
 
                             <Pressable
-                                onPress={handleUndoLog}
-                                style={styles.confirmUndo}
-                                hitSlop={8}
+                                onPress={() => openPicker(confirmSlots, 'logged')}
+                                style={({ pressed }) => [styles.woreElseBtn, pressed && { opacity: 0.6 }]}
+                                hitSlop={6}
                                 accessibilityRole='button'
                                 accessibilityLabel='Wore something else?'
+                                accessibilityHint='Pick or snap the pieces you wore'
                             >
-                                <Text style={styles.confirmUndoText}>
-                                    Wore something else?
-                                </Text>
+                                <CameraIcon size={16} color={colors.textPrimary} />
+                                <Text style={styles.woreElseText}>Wore something else?</Text>
                             </Pressable>
                         </>
                     )}
                 </Animated.View>
             </View>
+
+            {wearPicker}
 
             <SwapSheet
                 current={

@@ -380,6 +380,26 @@ export const makeStyles = (colors: ColorTokens) => StyleSheet.create({
         color: colors.textSecondary,
     },
     confirmMoment: { marginTop: spacing.sm },
+    woreElseBtn: {
+        flexDirection: 'row' as const,
+        alignItems: 'center' as const,
+        justifyContent: 'center' as const,
+        alignSelf: 'center' as const,
+        gap: 7,
+        paddingVertical: 10,
+        paddingHorizontal: 14,
+    },
+    woreElseText: {
+        fontFamily: fonts.bodyMedium,
+        fontSize: fontSizes.sm,
+        color: colors.textPrimary,
+    },
+    confirmAdded: {
+        fontFamily: fonts.body,
+        fontSize: fontSizes.xs,
+        color: colors.successText,
+        textAlign: 'center' as const,
+    },
     confirmUndo: {
         alignSelf: 'center' as const,
         paddingVertical: 6,

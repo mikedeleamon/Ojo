@@ -28,9 +28,12 @@ interface Props {
     title: string;
     ctaLabel: string;
     onCta: () => void;
+    /** A quieter second action under the button, e.g. snapping what you're wearing. */
+    secondaryLabel?: string;
+    onSecondary?: () => void;
 }
 
-export default function GenericSuggestion({ outfit, title, ctaLabel, onCta }: Props) {
+export default function GenericSuggestion({ outfit, title, ctaLabel, onCta, secondaryLabel, onSecondary }: Props) {
     const { colors } = useTheme();
     const styles = useMemo(() => makeStyles(colors), [colors]);
 
@@ -79,6 +82,18 @@ export default function GenericSuggestion({ outfit, title, ctaLabel, onCta }: Pr
             >
                 <Text style={styles.ctaBtnText}>{ctaLabel}</Text>
             </Pressable>
+
+            {secondaryLabel && onSecondary ? (
+                <Pressable
+                    style={styles.confirmUndo}
+                    onPress={onSecondary}
+                    hitSlop={8}
+                    accessibilityRole='button'
+                    accessibilityLabel={secondaryLabel}
+                >
+                    <Text style={styles.confirmUndoText}>{secondaryLabel}</Text>
+                </Pressable>
+            ) : null}
         </View>
     );
 }

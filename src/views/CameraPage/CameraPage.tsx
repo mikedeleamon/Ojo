@@ -16,7 +16,7 @@
  * (BatchReview) to check them, unsure ones first, and add them all.
  * See lib/captureBatch.ts.
  *
- * One piece (?from=onboarding|gap, which ask for a specific piece):
+ * One piece (?from=onboarding|gap|wear, which ask for a specific piece):
  *   shutter / swipe / gallery  →  photo, downsized, straight to ArticleModal
  *   Crop on the photo (optional) → CropPreview → back to ArticleModal
  *   Save & add another          →  camera again, with an "N added" count
@@ -726,7 +726,7 @@ export default function CameraPage() {
   // that path so the user doesn't land back on the redirect placeholder.
   // When absent (e.g. opened from the Closet add button), dismiss simply
   // pops the modal so the caller's tab stays selected.
-  // ?from=onboarding|gap — opened from a screen the person should land back on
+  // ?from=onboarding|gap|wear — opened from a screen the person should land back on
   // after Save and finish, instead of the Closet tab. ?hint= is the line shown
   // over the viewfinder ("Snap your rain jacket").
   const { return: returnParam, closetId: closetIdParam, from: fromParam, hint: hintParam } =
