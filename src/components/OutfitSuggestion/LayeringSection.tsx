@@ -7,6 +7,7 @@ import type { LayeringResult } from '../../lib/layering/types';
 import { useTheme } from '../../theme/ThemeContext';
 import { CSS_COLORS, LAYER_TIERS } from './constants';
 import { makeLayerStyles } from './OutfitSuggestion.styles';
+import StepWeather from './StepWeather';
 
 const ConfidencePip = ({ value }: { value: number }) => {
     const { colors } = useTheme();
@@ -99,6 +100,7 @@ export const LayeringSection = ({ layering }: { layering: LayeringResult }) => {
                             <Text style={layerStyles.timelineTime}>{step.time}</Text>
                             <View style={layerStyles.timelineDivider} />
                             <Text style={layerStyles.timelineAction}>{step.action}</Text>
+                            <StepWeather step={step} />
                         </View>
                     ))}
                 </View>

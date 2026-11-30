@@ -23,9 +23,9 @@ import type { OutfitSlot } from './outfit/types';
 import { extractLayers } from './layering/extractLayers';
 import { deriveDayRange } from './layering/dayRange';
 import { layerThresholds } from './layering/thresholds';
-import type { LayeringResult, LayeringContext } from './layering/types';
+import type { LayeringResult, LayeringContext, TimelineStep } from './layering/types';
 
-export type { LayeringResult, LayeringContext };
+export type { LayeringResult, LayeringContext, TimelineStep };
 
 // ─── 3. Layer necessity scoring ───────────────────────────────────────────────
 // Flexible signal-based decisions — avoids hardcoded "cold = 3 layers" rules.
@@ -146,6 +146,24 @@ const detectPrecipTransitions = (forecasts: Forecast[]): { hour: number; startin
   return transitions;
 };
 
+/**
+ * Gives each step the feels-like and peak gust of its own hour, so the advice
+ * carries its reason ("Add the fleece back" beside "feels 48° · gusts 30 mph").
+ * Matched by local hour against the first forecast for that hour; a step whose
+ * hour isn't in the forecast, or a forecast without the fields, gets nothing.
+ */
+export const withStepWeather = (steps: TimelineStep[], forecasts: Forecast[]): TimelineStep[] =>
+  steps.map((step) => {
+    const f = forecasts.find((x) => new Date(x.DateTime).getHours() === step.hour);
+    if (!f) return step;
+    const feels = f.RealFeelTemperature?.Value;
+    return {
+      ...step,
+      ...(typeof feels === 'number' && { feelsF: Math.round(feels) }),
+      ...(typeof f.WindGust === 'number' && { gustMph: Math.round(f.WindGust) }),
+    };
+  });
+
 const buildTimeline = (
   forecasts:    Forecast[],
   mid:          OutfitSlot | null,
@@ -154,7 +172,7 @@ const buildTimeline = (
   low:          number,
   feelsOffset:  number,
   generic       = false,
-): { time: string; action: string; hour: number }[] | undefined => {
+): TimelineStep[] | undefined => {
   if ((!mid && !outer) || forecasts.length === 0) return undefined;
 
   const hasTempSwing = high - low >= MEANINGFUL_DELTA_F;
@@ -233,7 +251,7 @@ const buildTimeline = (
   // between two steps in the same bucket.
   steps.sort((a, b) => a.hour - b.hour);
 
-  return steps.length > 0 ? steps.slice(0, 5) : undefined;
+  return steps.length > 0 ? withStepWeather(steps.slice(0, 5), forecasts) : undefined;
 };
 
 // ─── 6. Natural language recommendation ───────────────────────────────────────

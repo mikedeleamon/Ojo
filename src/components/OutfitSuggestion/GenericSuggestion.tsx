@@ -18,6 +18,7 @@ import { View, Text, Pressable } from '../primitives';
 import { GENERIC_SUGGESTION_NOTE, type GenericOutfit } from '../../lib/archetypes/genericOutfit';
 import { climateBandLabel } from '../../lib/climate';
 import { makeStyles } from './OutfitSuggestion.styles';
+import StepWeather from './StepWeather';
 import { useTheme } from '../../theme/ThemeContext';
 import { spacing } from '../../theme/tokens';
 
@@ -49,9 +50,12 @@ export default function GenericSuggestion({ outfit, title, ctaLabel, onCta }: Pr
             {outfit.timeline && outfit.timeline.length > 0 && (
                 <View style={styles.genericTimeline}>
                     {outfit.timeline.map((step, i) => (
-                        <View key={i} style={styles.genericTimelineRow}>
-                            <Text style={styles.genericTimelineTime}>{step.time}</Text>
-                            <Text style={styles.genericTimelineAction}>{step.action}</Text>
+                        <View key={i} style={styles.genericTimelineStep}>
+                            <View style={styles.genericTimelineRow}>
+                                <Text style={styles.genericTimelineTime}>{step.time}</Text>
+                                <Text style={styles.genericTimelineAction}>{step.action}</Text>
+                            </View>
+                            <StepWeather step={step} />
                         </View>
                     ))}
                 </View>

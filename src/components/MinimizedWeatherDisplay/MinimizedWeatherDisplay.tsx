@@ -65,8 +65,10 @@ interface Props {
     badge?: string | null;
     /** Now only: a small drop beside "Now" saying the tile can be tapped when there's no badge. */
     hint?: boolean;
-    /** Now only: tapping toggles the lens. */
+    /** Now: toggles the lens. Other hours: opens or closes their details. */
     onPress?: () => void;
+    /** This hour's details are open below the strip: a white ring marks it. */
+    selected?: boolean;
     accessibilityLabel?: string;
     /** Now only: the next-hour chart that opens beside the tile's column. */
     chart?: ReactNode;
@@ -127,6 +129,12 @@ const makeStyles = (colors: ColorTokens) =>
             color: LENS_TEXT,
         },
         chanceRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+        selectedRing: {
+            ...StyleSheet.absoluteFill,
+            borderRadius: radius.md,
+            borderWidth: 2,
+            borderColor: '#FFFFFF',
+        },
         strong: {
             ...StyleSheet.absoluteFill,
             borderRadius: radius.md,
@@ -165,6 +173,7 @@ const MinimizedWeatherDisplay = ({
     badge,
     hint = false,
     onPress,
+    selected = false,
     accessibilityLabel,
     chart,
     onLayout,
@@ -206,7 +215,11 @@ const MinimizedWeatherDisplay = ({
             glassTint={isNow ? NOW_GLASS_TINT : undefined}
             disableGlass={disableGlass}
         >
-            {strong && <View style={styles.strong} pointerEvents='none' />}
+            {selected ? (
+                <View style={styles.selectedRing} pointerEvents='none' />
+            ) : strong ? (
+                <View style={styles.strong} pointerEvents='none' />
+            ) : null}
             <View style={styles.column}>
                 <View style={styles.timeRow}>
                     <Text
@@ -247,7 +260,7 @@ const MinimizedWeatherDisplay = ({
                     onPress={onPress}
                     accessibilityRole='button'
                     accessibilityLabel={accessibilityLabel}
-                    accessibilityState={{ expanded: lensOn }}
+                    accessibilityState={isNow ? { expanded: lensOn } : { expanded: selected }}
                     style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
                 >
                     {tile}

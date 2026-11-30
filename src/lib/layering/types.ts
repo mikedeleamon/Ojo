@@ -1,6 +1,18 @@
 import type { Forecast } from '../../types';
 import type { OutfitSlot } from '../outfit/types';
 
+/** One step of the layering timeline ("4 PM — add the fleece back"). */
+export interface TimelineStep {
+  time: string;
+  action: string;
+  /** Local hour, 0–23. */
+  hour: number;
+  /** That hour's feels-like (°F) and peak gust (mph), shown beside the step.
+   *  Absent when the forecast doesn't carry them (older servers and snapshots). */
+  feelsF?: number;
+  gustMph?: number;
+}
+
 export interface LayeringResult {
   layers: {
     base: OutfitSlot | null;
@@ -8,7 +20,7 @@ export interface LayeringResult {
     outer: OutfitSlot | null;
   };
   recommendation: string;
-  timeline?: { time: string; action: string; hour: number }[];
+  timeline?: TimelineStep[];
   confidence: number;
   /** Weather calls for a mid/outer layer but the chosen outfit doesn't have one — a wardrobe gap, not just "extra layer optional." */
   missingMid: boolean;

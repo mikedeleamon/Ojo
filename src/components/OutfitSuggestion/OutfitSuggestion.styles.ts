@@ -435,7 +435,9 @@ export const makeStyles = (colors: ColorTokens) => StyleSheet.create({
         borderLeftWidth: 1,
         borderLeftColor: colors.glassBorder,
     },
-    genericTimelineRow: { gap: 1 },
+    // The step's words on the left, its hour's feels-like and gusts on the right.
+    genericTimelineStep: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+    genericTimelineRow: { gap: 1, flex: 1 },
     genericTimelineTime: {
         fontFamily: fonts.body,
         fontSize: 10,

@@ -102,6 +102,14 @@ export interface Forecast {
   /** Chance of precipitation for the hour, 0–100. Optional: older servers and
    *  cached snapshots don't have it, and the rain lens hides without it. */
   PrecipitationProbability?: number;
+  /** Feels-like for the hour, °F. Optional for the same reasons. */
+  RealFeelTemperature?: { Value: number; Unit: string };
+  /** Peak gust for the hour, mph. */
+  WindGust?: number;
+  /** Sustained wind for the hour, mph. */
+  WindSpeed?: number;
+  /** Degrees, direction the wind blows FROM. */
+  WindDirection?: number;
 }
 
 /** One day from the WeatherKit 10-day daily forecast, normalised for Ojo. */

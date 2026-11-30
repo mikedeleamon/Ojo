@@ -47,6 +47,8 @@ import { useSideRail } from '../../hooks/useSideRail';
 import { useStackedHome } from '../../hooks/useStackedHome';
 import MinimizedWeatherDisplay from '../MinimizedWeatherDisplay/MinimizedWeatherDisplay';
 import NextHourChart from '../MinimizedWeatherDisplay/NextHourChart';
+import HourDetailsCard from '../MinimizedWeatherDisplay/HourDetailsCard';
+import { hourDetails, hourLabel } from '../../lib/weather/hourDetails';
 import { readNextHour, rainBadgeFor, nextHourSpoken, nextHourHasRain } from '../../lib/weather/nextHour';
 import SunEventTile from '../SunEventTile/SunEventTile';
 import ShareToInstagramSheet from '../ShareCard/ShareToInstagramSheet';
@@ -911,6 +913,11 @@ const WeatherHUD = ({
     // chart. The badge on Now only ever carries news. Rules live in
     // lib/weather/nextHour so they can be tested without rendering.
     const [rainLens, setRainLens] = useState(false);
+    // Tapping any other hour opens its feels-like, rain, wind and gusts under
+    // the strip; tapping it again, or Now, closes them. Keyed by the hour's
+    // time, so a refresh keeps the same hour open and a past hour just drops.
+    const [selectedHour, setSelectedHour] = useState<string | null>(null);
+    useEffect(() => setSelectedHour(null), [place]);
     // The swap animates only once the lens has been used, so the strip doesn't
     // fade in on every load.
     const [lensUsed, setLensUsed] = useState(false);
@@ -968,6 +975,7 @@ const WeatherHUD = ({
     const tileX = useRef(new Map<number, { x: number; w: number }>());
     const toggleRainLens = useCallback(() => {
         setLensUsed(true);
+        setSelectedHour(null);
         setRainLens((on) => {
             const next = !on;
             const target = next && rainBadge?.kind === 'later' ? tileX.current.get(rainBadge.hourIndex) : undefined;
@@ -976,6 +984,17 @@ const WeatherHUD = ({
             return next;
         });
     }, [rainBadge]);
+    const selectedForecast = selectedHour
+        ? forecasts.find((f) => f.DateTime === selectedHour && hourBucketOf(f.DateTime) > hourBucket)
+        : undefined;
+    const selectedDetails = useMemo(
+        () => (selectedForecast ? hourDetails(selectedForecast, isMetric) : null),
+        [selectedForecast, isMetric],
+    );
+    const toggleHour = useCallback((time: string) => {
+        setSelectedHour((cur) => (cur === time ? null : time));
+    }, []);
+
     const nowSpoken = [
         nextHour?.news ? nextHourSpoken(nextHour.news) : null,
         rainBadge?.kind === 'chance' ? `${rainBadge.text} chance of rain this hour` : null,
@@ -1508,11 +1527,22 @@ const WeatherHUD = ({
                                 swapDelay={Math.max(0, offset) * 22 + (nowChartOpen ? 120 : 0)}
                                 badge={showNowLens ? badgeText : undefined}
                                 hint={showNowLens && !badgeText}
-                                onPress={showNowLens ? toggleRainLens : undefined}
+                                onPress={
+                                    showNowLens
+                                        ? toggleRainLens
+                                        : offset > 0
+                                          ? () => toggleHour(item.data.DateTime)
+                                          : undefined
+                                }
+                                selected={offset > 0 && selectedHour === item.data.DateTime}
                                 accessibilityLabel={
                                     showNowLens
                                         ? `Now, ${isMetric ? fToC(item.data.Temperature.Value) : item.data.Temperature.Value} degrees. ${nowSpoken}`
-                                        : undefined
+                                        : offset > 0
+                                          ? `${hourLabel(item.data.DateTime)}, ${isMetric ? fToC(item.data.Temperature.Value) : item.data.Temperature.Value} degrees. ${
+                                                selectedHour === item.data.DateTime ? 'Double tap to hide details.' : 'Double tap for feels-like and wind.'
+                                            }`
+                                          : undefined
                                 }
                                 chart={
                                     showNowLens && nextHour !== null ? (
@@ -1535,6 +1565,13 @@ const WeatherHUD = ({
                         );
                     })}
                 </ScrollView>
+                {selectedDetails && (
+                    <HourDetailsCard
+                        details={selectedDetails}
+                        disableGlass={!perf.glass}
+                        onLightSky={lightSky}
+                    />
+                )}
             </View>
         )}
 

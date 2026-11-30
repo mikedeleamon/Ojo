@@ -113,6 +113,10 @@ interface WKHour {
   forecastStart: string;
   conditionCode: string;
   temperature: number;     // °C
+  temperatureApparent?: number; // °C
+  windGust?: number;       // km/h
+  windSpeed?: number;      // km/h
+  windDirection?: number;  // degrees, direction wind blows FROM
   daylight: boolean;
   precipitationChance: number;
   precipitationType?: string;
@@ -307,13 +311,13 @@ async function fetchBundle(
   const sLat = snap(lat);
   const sLon = snap(lon);
 
-  // Key format is versioned: bump the `v6` whenever the cached SHAPE or the
+  // Key format is versioned: bump the `v8` whenever the cached SHAPE or the
   // coordinate grid changes, so stale entries can't be read back. This matters
   // far more now that L2 survives deploys — an in-process Map forgave shape
   // drift on restart, Mongo does not. toFixed keeps the string form stable
   // regardless of float printing (and normalises -0).
   const cacheKey =
-    `wk:v6:${language}:${sLat.toFixed(CACHE_PRECISION)}:${sLon.toFixed(CACHE_PRECISION)}`;
+    `wk:v8:${language}:${sLat.toFixed(CACHE_PRECISION)}:${sLon.toFixed(CACHE_PRECISION)}`;
 
   const cached = ttlGet<NormalisedBundle>(cacheKey);
   if (cached) {
@@ -449,6 +453,14 @@ export interface NormalisedHour {
   IsDaylight: boolean;
   /** Chance of precipitation for the hour, 0–100. */
   PrecipitationProbability: number;
+  /** Feels-like for the hour. Omitted when WeatherKit doesn't report it. */
+  RealFeelTemperature?: { Value: number; Unit: 'F' };
+  /** Peak gust for the hour, mph. Omitted when not reported (not 0: calm is a value). */
+  WindGust?: number;
+  /** Sustained wind for the hour, mph. */
+  WindSpeed?: number;
+  /** Degrees, direction the wind blows FROM. */
+  WindDirection?: number;
 }
 
 export interface NormalisedDaily {
@@ -539,6 +551,12 @@ function normaliseBundle(data: WKResponse): NormalisedBundle {
       DateTime: h.forecastStart,
       IsDaylight: h.daylight,
       PrecipitationProbability: Math.round((h.precipitationChance ?? 0) * 100),
+      ...(typeof h.temperatureApparent === 'number' && {
+        RealFeelTemperature: { Value: cToF(h.temperatureApparent), Unit: 'F' as const },
+      }),
+      ...(typeof h.windGust === 'number' && { WindGust: kmhToMph(h.windGust) }),
+      ...(typeof h.windSpeed === 'number' && { WindSpeed: kmhToMph(h.windSpeed) }),
+      ...(typeof h.windDirection === 'number' && { WindDirection: Math.round(h.windDirection) }),
     })),
     daily: (data?.forecastDaily?.days ?? []).map((d) => ({
       date: d.forecastStart.slice(0, 10),
