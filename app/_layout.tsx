@@ -95,6 +95,8 @@ function AuthGate({ children }: { children: React.ReactNode }) {
     const inAuthGroup    = segs[0] === '(auth)';
     const onResetScreen  = segs[1] === 'reset-password';
     const onOnboarding   = segs[1] === 'onboarding';
+    // Onboarding's first-outfit step opens the camera modal on top of itself.
+    const onCapture      = segs[0] === 'capture';
 
     // Reset-password deep link must always reach its screen, even for users
     // who are already signed in.
@@ -138,7 +140,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
         // pending flag, so they skip straight to the tabs.
         if (pending && !done) {
           markLaunchReady(null);
-          if (!onOnboarding) router.replace('/(auth)/onboarding');
+          if (!onOnboarding && !onCapture) router.replace('/(auth)/onboarding');
         } else if ((!pending || done) && inAuthGroup && !onOnboarding) {
           router.replace('/(tabs)');
         }

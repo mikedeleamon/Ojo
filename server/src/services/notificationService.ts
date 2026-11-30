@@ -6,10 +6,15 @@
  * Tier 1 — server-sent (requires weather API + closet data):
  *   • Weather Change Alert     — 2pm UTC check; fires when afternoon precip
  *                                moves in unexpectedly
- *   • Closet Gap Nudge         — fires in the user's morning window when the
- *                                forecast calls for gear their closet lacks
  *
  * Tier 2 — client-scheduled locally (history lives in AsyncStorage):
+ *   • Missing Piece Heads-up   — closetGapEnabled; an evening "Have one? Snap
+ *                                it" note about tomorrow, at most twice a week
+ *                                (src/lib/gapPrompt.ts). It replaced the morning
+ *                                "Closet Gap Detected" push that used to send
+ *                                from here: that one fired about today, on a
+ *                                cruder type check than the outfit engine's,
+ *                                and told people to buy what they may own.
  *   • Weekly Wardrobe Recap    — scheduled by NotificationsScreen
  *   • Morning Outfit Brief     — scheduled by useMorningBriefScheduler
  *   • Temperature Swing Warning — folded into the brief's copy, client-side
@@ -39,7 +44,6 @@
 import cron from 'node-cron';
 import { Expo, ExpoPushMessage } from 'expo-server-sdk';
 import User from '../models/User';
-import Closet from '../models/Closet';
 import { getCurrent } from '../lib/weatherKit';
 import { candidateHours, healedHour, scheduledUtcHour } from '../lib/notificationSchedule';
 import { loadConfirmedTrips, resolveWeatherLocation, locationKey } from '../lib/activeTrip';
@@ -76,39 +80,6 @@ function tempLabel(tempF: number, scale: string): string {
     return `${c}°C`;
   }
   return `${Math.round(tempF)}°F`;
-}
-
-function buildGapMessage(
-  city:    string,
-  weather: WeatherSnapshot,
-  types:   Set<string>,
-): { title: string; body: string } | null {
-  const cityName = city.split(',')[0].trim();
-  const text     = weather.weatherText.toLowerCase();
-  const isRain   = weather.hasPrecipitation && !/snow/.test(text);
-  const isSnow   = /snow/.test(text);
-  const isCold   = weather.tempF < 45;
-  const isFreeze = weather.tempF < 32;
-
-  const gaps: string[] = [];
-
-  if ((isRain || isSnow) && !types.has('Jacket') && !types.has('Coat')) {
-    gaps.push(isSnow ? 'a winter coat' : 'a rain jacket');
-  }
-  if (isCold && !types.has('Coat') && !types.has('Jacket')) {
-    gaps.push('a warm coat');
-  }
-  if (isFreeze && !types.has('Boots')) {
-    gaps.push('winter boots');
-  }
-
-  if (gaps.length === 0) return null;
-
-  const list = gaps.length === 1 ? gaps[0] : gaps.slice(0, -1).join(', ') + ' and ' + gaps.at(-1);
-  return {
-    title: 'Closet Gap Detected',
-    body:  `Today's forecast in ${cityName} calls for ${list}. Consider adding these to your closet.`,
-  };
 }
 
 function buildWeatherChangeMessage(
@@ -263,21 +234,15 @@ async function runMorningCheck(): Promise<void> {
   // other. The brief itself now lives client-side (src/lib/notifications.ts ·
   // scheduleMorningBriefs), so there is nothing here for it to gate.
   //
-  // Both consumers of this pass are selected: the gap nudge sends from here, and
-  // weather-change users need `lastMorningSnapshot` written even though their
-  // push goes out in runAfternoonCheck — without the snapshot that check has no
-  // baseline to compare against and degrades to "is it raining right now".
-  //
-  // The user's morning hour stays the timing source: it's the hour they chose to
-  // hear from Ojo, so the nudge rides along with it rather than introducing a
-  // second hour setting nobody set.
+  // Weather-change users are the only consumers left: they need
+  // `lastMorningSnapshot` written even though their push goes out in
+  // runAfternoonCheck — without the snapshot that check has no baseline to
+  // compare against and degrades to "is it raining right now". The closet gap
+  // nudge used to send from here too; it's client-side now (see the header).
   const candidates = await User.find({
     pushToken: { $exists: true, $ne: null },
     'notificationSettings.morningBriefHourUTC': { $in: candidateHours(currentUTCHour, 0) },
-    $or: [
-      { 'notificationSettings.closetGapEnabled':  true },
-      { 'notificationSettings.weatherChangeEnabled': true },
-    ],
+    'notificationSettings.weatherChangeEnabled': true,
   }).lean();
 
   const users = candidates.filter(u => scheduledUtcHour(u, 0, now) === currentUTCHour);
@@ -311,20 +276,6 @@ async function runMorningCheck(): Promise<void> {
         ...(heal === null ? {} : { 'notificationSettings.morningBriefHourUTC': heal }),
       },
     });
-
-    const ns = user.notificationSettings;
-
-    // Closet gap nudge (optional, same morning window). Named for the trip city
-    // too: while travelling, the gap that matters is in what they packed for
-    // where they are, not in the closet they left at home.
-    if (ns?.closetGapEnabled) {
-      const closets = await Closet.find({ userId: user._id }).lean();
-      const articleTypes = new Set(
-        closets.flatMap(c => c.articles.map((a: any) => a.clothingType as string)),
-      );
-      const gapMsg = buildGapMessage(place.city, weather, articleTypes);
-      if (gapMsg) await sendPush(user.pushToken!, gapMsg, 'ojo://closet');
-    }
   });
 }
 

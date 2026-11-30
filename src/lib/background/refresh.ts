@@ -56,6 +56,7 @@ import { readWornToday } from '../widget/wornToday';
 import { buildBriefDays, briefLocalHour } from '../morningBriefDays';
 import { buildSameDayNudgeItems } from '../sameDayNudge';
 import { scheduleMorningBriefs, scheduleSameDayNudges } from '../notifications';
+import { syncGapPrompt } from '../gapPromptDay';
 import { getBackgroundLocationAccess } from './locationAccess';
 import {
   clearMovedBefore,
@@ -316,6 +317,18 @@ async function refresh({
   // forecast no longer shows stops being announced.
   if (ns?.sameDayNudgeEnabled && outfits[0]?.layering?.timeline?.length) {
     await scheduleSameDayNudges(buildSameDayNudgeItems(outfits[0], city, new Date()));
+  }
+  // Tonight's "Have one? Snap it" prompt, from tomorrow's forecast. Here as
+  // well as on Home so someone who doesn't open Ojo today can still be asked.
+  if (ns) {
+    await syncGapPrompt({
+      daily,
+      articles: preferred?.articles ?? [],
+      settings: effectiveSettings,
+      worn,
+      profile,
+      enabled: ns.closetGapEnabled === true,
+    }).catch(() => {});
   }
 
   if (__DEV__) console.log(`[Ojo] background refresh (${trigger}) updated ${city ?? 'last place'}`);

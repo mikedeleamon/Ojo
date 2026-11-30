@@ -27,6 +27,7 @@ import { useReduceMotion } from '../../hooks/useReduceMotion';
 import { useTripMode } from '../../hooks/useTripMode';
 import { useMorningBriefScheduler } from '../../hooks/useMorningBriefScheduler';
 import { useSameDayNudgeScheduler } from '../../hooks/useSameDayNudgeScheduler';
+import { useGapPromptScheduler } from '../../hooks/useGapPromptScheduler';
 import { hapticImpact, hapticSuccess } from '../../lib/haptics';
 import { useIconOnlyNav } from '../../hooks/useIconOnlyNav';
 import { useAppNavigation } from '../../hooks/useAppNavigation';
@@ -56,6 +57,7 @@ import {
 } from '../../lib/outfitEngine';
 import SwapSheet from './SwapSheet';
 import ShareIcon from '../icons/ShareIcon';
+import CameraIcon from '../icons/CameraIcon';
 import { addHistoryEntry, recentlyWornWithAge, loadHistory } from '../../lib/outfitHistory';
 import { recordSuccessfulOutfit, maybeRequestReview } from '../../services/reviewManager';
 import { derivePreferenceProfile, LEARNING_THRESHOLD } from '../../lib/userPreferences';
@@ -67,7 +69,19 @@ import {
     getGapSuggestions,
     GapSuggestion,
     GAP_SEARCH_TERMS,
+    type GapType,
 } from '../../lib/wardrobeGaps';
+import {
+    GAP_COPY,
+    closetCovers,
+    declineGap,
+    gapCardBody,
+    loadDeclinedGaps,
+    loadPendingPrompt,
+    loadQuietGaps,
+    pickGap,
+    snoozeGap,
+} from '../../lib/gapPrompt';
 import {
     ClothingArticle,
     CurrentWeather,
@@ -271,39 +285,95 @@ const ScoreBadge = ({
 };
 
 // ─── Gap card ────────────────────────────────────────────────────────────────
+// Asks before it sells. When the engine says the closet lacks something the
+// weather needs, the card first asks whether the person owns it ("Snap it"):
+// most do, and Ojo just hasn't seen it. The shopping link appears only after
+// "I don't have one". See lib/gapPrompt.ts.
+
+type GapCardState =
+    | { kind: 'ask'; type: GapType; forTomorrow: boolean }
+    | { kind: 'declined'; type: GapType }
+    | { kind: 'shop'; suggestion: GapSuggestion };
 
 const GapCard = ({
-    suggestion,
+    state,
+    onSnap,
+    onDecline,
     onDismiss,
 }: {
-    suggestion: GapSuggestion;
+    state: GapCardState;
+    onSnap: (type: GapType) => void;
+    onDecline: (type: GapType) => void;
     onDismiss: () => void;
 }) => {
     const { colors } = useTheme();
     const styles = useMemo(() => makeStyles(colors), [colors]);
-    const searchTerm = GAP_SEARCH_TERMS[suggestion.type] ?? 'clothing';
+    const type = state.kind === 'shop' ? state.suggestion.type : state.type;
+    const searchTerm = GAP_SEARCH_TERMS[type] ?? 'clothing';
+    const shopLink = (
+        <Pressable
+            style={styles.gapShopLink}
+            onPress={() =>
+                Linking.openURL(
+                    `https://www.google.com/search?tbm=shop&q=${encodeURIComponent(searchTerm)}`,
+                )
+            }
+            accessibilityRole='link'
+            accessibilityLabel={GAP_COPY[type].shop}
+        >
+            <Text style={styles.gapShopText}>{GAP_COPY[type].shop} →</Text>
+        </Pressable>
+    );
+
     return (
         <View style={styles.gapCard}>
             <IconButton
                 style={styles.gapDismiss}
                 onPress={onDismiss}
                 hitSlop={8}
-                accessibilityLabel='Dismiss suggestion'
+                accessibilityLabel='Dismiss'
                 icon={<Text style={styles.gapDismissText}>✕</Text>}
             />
-            <Text style={styles.gapMessage}>{suggestion.message}</Text>
-            <Pressable
-                style={styles.gapCTA}
-                onPress={() =>
-                    Linking.openURL(
-                        `https://www.google.com/search?tbm=shop&q=${encodeURIComponent(searchTerm)}`,
-                    )
-                }
-                accessibilityRole='button'
-                accessibilityLabel={`Browse ${searchTerm}`}
-            >
-                <Text style={styles.gapCTAText}>Browse {searchTerm} →</Text>
-            </Pressable>
+            {state.kind === 'ask' ? (
+                <>
+                    <Text style={styles.gapEyebrow}>
+                        {state.forTomorrow ? 'Missing for tomorrow' : 'Missing from this outfit'}
+                    </Text>
+                    <Text style={styles.gapTitle}>{GAP_COPY[type].title}</Text>
+                    <Text style={styles.gapMessage}>{gapCardBody(type)}</Text>
+                    <Pressable
+                        style={styles.gapSnap}
+                        onPress={() => onSnap(type)}
+                        accessibilityRole='button'
+                        accessibilityLabel={`Snap ${GAP_COPY[type].snap}`}
+                    >
+                        <CameraIcon size={16} color={colors.saveBtnText} />
+                        <Text style={styles.gapSnapText}>Snap it</Text>
+                    </Pressable>
+                    <Pressable
+                        style={styles.gapNoLink}
+                        onPress={() => onDecline(type)}
+                        hitSlop={6}
+                        accessibilityRole='button'
+                        accessibilityLabel="I don't have one"
+                    >
+                        <Text style={styles.gapNoText}>I don't have one</Text>
+                    </Pressable>
+                </>
+            ) : state.kind === 'declined' ? (
+                <>
+                    <Text style={styles.gapMessage}>
+                        Got it. Ojo won't ask about {GAP_COPY[type].title.toLowerCase()} for a
+                        while, and will dress you around it.
+                    </Text>
+                    {shopLink}
+                </>
+            ) : (
+                <>
+                    <Text style={styles.gapMessage}>{state.suggestion.message}</Text>
+                    {shopLink}
+                </>
+            )}
         </View>
     );
 };
@@ -396,10 +466,11 @@ const OutfitSuggestion = ({ weather, settings, forecasts, daily, city, coords }:
     const [occasionOverride, setOccasionOverride] = useState<OutfitOccasion>(
         settings.occasion ?? 'everyday',
     );
-    const [gapSuggestion, setGapSuggestion] = useState<GapSuggestion | null>(
-        null,
-    );
+    const [gapCard, setGapCard] = useState<GapCardState | null>(null);
     const [gapDismissed, setGapDismissed] = useState(false);
+    // Bumped when the person answers the card, so the effect below re-reads
+    // what's been declined or snoozed.
+    const [gapAnswered, setGapAnswered] = useState(0);
     // Outfit history drives the preference profile (the ranker's personalization
     // signal). The profile is derived from it + closets, never stored separately.
     const [history, setHistory] = useState<OutfitHistoryEntry[]>([]);
@@ -861,14 +932,84 @@ const OutfitSuggestion = ({ weather, settings, forecasts, daily, city, coords }:
         ready: !loading,
     });
 
+    // ─── Missing-piece ask ──────────────────────────────────────────────────────
+    // Tonight's notification, when tomorrow's outfit has a gap (lib/gapPromptDay).
+    useGapPromptScheduler({
+        daily,
+        articles: preferred?.articles ?? [],
+        settings: effectiveSettings,
+        worn,
+        profile,
+        ready: !loading,
+    });
+
+    // Which card Home shows: the ask from tonight's notification while it still
+    // applies, else the first gap in this outfit, else (only for gaps the person
+    // said they don't own) the old shopping suggestion.
     useEffect(() => {
-        if (!activeOutfit?.gaps?.length) return;
-        recordGaps(activeOutfit.gaps)
-            .then(() => getGapSuggestions())
-            .then((suggestions) => setGapSuggestion(suggestions[0] ?? null))
-            .catch(() => {});
+        let stale = false;
+        const articles = preferred?.articles ?? [];
+        const gaps = activeOutfit?.gaps ?? [];
+        (async () => {
+            if (gaps.length) await recordGaps(gaps);
+            const [quiet, pending, declined] = await Promise.all([
+                loadQuietGaps(),
+                loadPendingPrompt(),
+                loadDeclinedGaps(),
+            ]);
+            if (stale) return;
+            let next: GapCardState | null = null;
+            if (pending && !quiet.has(pending.type) && articles.length > 0 && !closetCovers(pending.type, articles)) {
+                next = { kind: 'ask', type: pending.type, forTomorrow: true };
+            } else {
+                const live = pickGap(gaps, quiet);
+                if (live) {
+                    next = { kind: 'ask', type: live, forTomorrow: false };
+                } else {
+                    const shop = (await getGapSuggestions()).find((g) => declined.has(g.type));
+                    if (stale) return;
+                    if (shop) next = { kind: 'shop', suggestion: shop };
+                }
+            }
+            // Keep the "Got it" reply, and its shopping link, on screen after
+            // "I don't have one" until the person closes it.
+            setGapCard((prev) => (prev?.kind === 'declined' ? prev : next));
+        })().catch(() => {});
+        return () => {
+            stale = true;
+        };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [safeIdx, outfits]);
+    }, [safeIdx, outfits, preferred, gapAnswered]);
+
+    const handleGapSnap = useCallback(
+        (type: GapType) => {
+            nav.push('/capture', {
+                ...(preferred ? { closetId: preferred._id } : {}),
+                from: 'gap',
+                hint: `Snap ${GAP_COPY[type].snap}`,
+            });
+        },
+        [nav, preferred],
+    );
+
+    const handleGapDecline = useCallback((type: GapType) => {
+        setGapCard({ kind: 'declined', type });
+        declineGap(type)
+            .then(() => setGapAnswered((n) => n + 1))
+            .catch(() => {});
+    }, []);
+
+    const handleGapDismiss = useCallback(() => {
+        if (gapCard?.kind === 'ask') {
+            // Snoozed for SNOOZE_DAYS; the effect then moves on to any other gap.
+            setGapCard(null);
+            snoozeGap(gapCard.type)
+                .then(() => setGapAnswered((n) => n + 1))
+                .catch(() => {});
+            return;
+        }
+        setGapDismissed(true);
+    }, [gapCard]);
 
     const handleRemoveSlot = (outfitIdx: number, articleId: string) => {
         setRemovedByOutfit((prev) => {
@@ -1513,10 +1654,12 @@ const OutfitSuggestion = ({ weather, settings, forecasts, daily, city, coords }:
                     </View>
 
                     {/* ── Gap card ── */}
-                    {gapSuggestion && !gapDismissed && (
+                    {gapCard && !gapDismissed && (
                         <GapCard
-                            suggestion={gapSuggestion}
-                            onDismiss={() => setGapDismissed(true)}
+                            state={gapCard}
+                            onSnap={handleGapSnap}
+                            onDecline={handleGapDecline}
+                            onDismiss={handleGapDismiss}
                         />
                     )}
 

@@ -8,9 +8,15 @@
  *   - Close (X) → dismisses the fullScreenModal back to /(tabs).
  *
  * Flow:
- *   shutter / swipe / gallery  →  raw image (state: 'captured')
- *   user pans crop frame       →  cropped image (state: 'cropped')
- *   confirm crop               →  ArticleModal opens with cropped image
+ *   shutter / swipe / gallery  →  photo, downsized, straight to ArticleModal
+ *   Crop on the photo (optional) → CropPreview → back to ArticleModal
+ *   Save & add another          →  camera again, with an "N added" count
+ *   Save and finish             →  Closet tab (or back to where the camera was
+ *                                  opened from: onboarding, Home's gap card)
+ *
+ * The crop step used to run on every piece. It's optional now: most photos of
+ * one piece are already framed, and the extra screen was a big share of the
+ * ~78 seconds a piece took. The photo is kept as shot (no background removal).
  */
 
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
@@ -48,7 +54,7 @@ import ArticleModal from '../../components/ArticleModal/ArticleModal';
 import { useClosets } from '../../hooks/useClosets';
 import { useClosetLimits } from '../../hooks/useClosetLimits';
 import { FREE_ITEM_LIMIT, UPGRADE_ROUTE } from '../../config/limits';
-import { hapticImpact } from '../../lib/haptics';
+import { hapticImpact, hapticSuccess } from '../../lib/haptics';
 import axios from '../../api/client';
 import { auth } from '../../lib/auth';
 import { useTheme } from '../../theme/ThemeContext';
@@ -320,6 +326,36 @@ interface ImageData {
   height:   number;
 }
 
+/** Longest edge of the photo that's uploaded when the crop is skipped. */
+const MAX_PHOTO_EDGE = 1600;
+
+/**
+ * Downsize a full-resolution photo for upload. With the crop optional, a raw
+ * 12 MP capture would otherwise go to the server at several megabytes, past
+ * MAX_FILE_BYTES; 1600 px on the long edge is more than the closet grid and
+ * the add sheet ever show.
+ */
+async function preparePhoto(src: { localUri: string; width: number; height: number }): Promise<ImageData> {
+  const scale = Math.min(1, MAX_PHOTO_EDGE / Math.max(src.width, src.height));
+  const actions: ImageManipulator.Action[] = scale < 1
+    ? [{ resize: src.width >= src.height
+        ? { width: Math.round(src.width * scale) }
+        : { height: Math.round(src.height * scale) } }]
+    : [];
+  const result = await ImageManipulator.manipulateAsync(src.localUri, actions, {
+    format: ImageManipulator.SaveFormat.JPEG,
+    compress: 0.82,
+    base64: true,
+  });
+  if (!result.base64) throw new Error('Could not read the photo.');
+  return {
+    uri:      `data:image/jpeg;base64,${result.base64}`,
+    localUri: result.uri,
+    width:    result.width,
+    height:   result.height,
+  };
+}
+
 // ─── Crop preview ─────────────────────────────────────────────────────────────
 // 1:1 crop with pan-to-position. Image is rendered at a scale that just covers
 // the crop frame, so panning can position any portion of the image inside it.
@@ -531,9 +567,9 @@ function CropPreview({ image, onCancel, onConfirm, paneWidth }: CropPreviewProps
           style={cropStyles.secondaryBtn}
           onPress={onCancel}
           accessibilityRole="button"
-          accessibilityLabel="Retake photo"
+          accessibilityLabel="Cancel crop"
         >
-          <Text style={cropStyles.secondaryBtnText}>Retake</Text>
+          <Text style={cropStyles.secondaryBtnText}>Cancel</Text>
         </Pressable>
         <Pressable
           style={[cropStyles.primaryBtn, processing && { opacity: 0.5 }]}
@@ -546,7 +582,7 @@ function CropPreview({ image, onCancel, onConfirm, paneWidth }: CropPreviewProps
           {processing ? (
             <ActivityIndicator color="#0D1B2A" />
           ) : (
-            <Text style={cropStyles.primaryBtnText}>Use Photo</Text>
+            <Text style={cropStyles.primaryBtnText}>Use crop</Text>
           )}
         </Pressable>
       </View>
@@ -649,8 +685,11 @@ export default function CameraPage() {
   // that path so the user doesn't land back on the redirect placeholder.
   // When absent (e.g. opened from the Closet add button), dismiss simply
   // pops the modal so the caller's tab stays selected.
-  const { return: returnParam, closetId: closetIdParam } =
-    useLocalSearchParams<{ return?: string; closetId?: string }>();
+  // ?from=onboarding|gap — opened from a screen the person should land back on
+  // after Save and finish, instead of the Closet tab. ?hint= is the line shown
+  // over the viewfinder ("Snap your rain jacket").
+  const { return: returnParam, closetId: closetIdParam, from: fromParam, hint: hintParam } =
+    useLocalSearchParams<{ return?: string; closetId?: string; from?: string; hint?: string }>();
 
   const [permission, requestPermission, getPermission] = useCameraPermissions();
 
@@ -664,10 +703,14 @@ export default function CameraPage() {
     return () => sub.remove();
   }, [getPermission]);
 
-  const [facing,    setFacing]    = useState<CameraType>('back');
-  const [capturing, setCapturing] = useState(false);
-  const [raw,       setRaw]       = useState<ImageData | null>(null);
-  const [cropped,   setCropped]   = useState<ImageData | null>(null);
+  const [facing,     setFacing]     = useState<CameraType>('back');
+  const [capturing,  setCapturing]  = useState(false);
+  // The full-resolution original, kept so Crop works from the best pixels.
+  const [original,   setOriginal]   = useState<ImageData | null>(null);
+  // What the add sheet shows and uploads: downsized, or the crop of `original`.
+  const [photo,      setPhoto]      = useState<ImageData | null>(null);
+  const [cropping,   setCropping]   = useState(false);
+  const [addedCount, setAddedCount] = useState(0);
 
   const { closets, loading: closetsLoading, addArticle, createCloset } = useClosets();
   const { canAddItem, itemLimit } = useClosetLimits();
@@ -698,34 +741,64 @@ export default function CameraPage() {
     }
   }, [router, returnParam]);
 
+  // After Save and finish: back to the screen that opened the camera when it
+  // asked for that, otherwise the Closet tab, where the new pieces are.
+  const finish = useCallback(() => {
+    if (fromParam) {
+      dismiss();
+      return;
+    }
+    // dismissTo is essential when returnParam is set (came from the camera
+    // tab): otherwise the camera-tab placeholder would re-focus and re-push
+    // the modal.
+    router.dismissTo('/(tabs)/closet');
+  }, [fromParam, dismiss, router]);
+
+  // ✕ after adding pieces counts as finishing, so they're on screen next.
+  const closeCamera = addedCount > 0 ? finish : dismiss;
+
+  // Downsize and open the add sheet. Shared by the shutter and the library.
+  const openPhoto = useCallback(async (src: ImageData) => {
+    try {
+      const prepared = await preparePhoto(src);
+      setOriginal(src);
+      setPhoto(prepared);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not read the photo.';
+      Alert.alert('Photo failed', msg);
+    }
+  }, []);
+
   // ── Capture from camera ────────────────────────────────────────────────────
   const handleCapture = useCallback(async () => {
     if (!cameraRef.current || capturing) return;
     setCapturing(true);
     try {
-      const photo = await cameraRef.current.takePictureAsync({
+      const shot = await cameraRef.current.takePictureAsync({
         quality: 0.85,
-        base64: false,    // base64 added after crop — keep capture light
+        base64: false,    // base64 added when downsized — keep capture light
         exif: false,
       });
-      if (!photo?.uri) return;
+      if (!shot?.uri) return;
       hapticImpact();   // tactile "thunk" confirming the shutter fired
-      setRaw({
-        uri:      photo.uri,          // local URI is enough for the crop step
-        localUri: photo.uri,
-        width:    photo.width,
-        height:   photo.height,
+      await openPhoto({
+        uri:      shot.uri,           // local URI is enough for display and crop
+        localUri: shot.uri,
+        width:    shot.width,
+        height:   shot.height,
       });
     } catch (err) {
       Alert.alert('Capture failed', 'Could not take a photo. Please try again.');
     } finally {
       setCapturing(false);
     }
-  }, [capturing]);
+  }, [capturing, openPhoto]);
 
   // ── Pick from gallery ──────────────────────────────────────────────────────
   const handleGallery = useCallback(async () => {
-    const result = await pickImage();
+    // No forced square crop here either: the photo comes as it is and is
+    // downsized like a capture; Crop on the add sheet is there if wanted.
+    const result = await pickImage({ crop: false });
     if (result.denied) {
       showAccessDeniedAlert('library');
       return;
@@ -735,14 +808,19 @@ export default function CameraPage() {
       return;
     }
     if (result.uri && result.localUri && result.width && result.height) {
-      setRaw({
-        uri:      result.uri,
-        localUri: result.localUri,
-        width:    result.width,
-        height:   result.height,
-      });
+      setCapturing(true);
+      try {
+        await openPhoto({
+          uri:      result.uri,
+          localUri: result.localUri,
+          width:    result.width,
+          height:   result.height,
+        });
+      } finally {
+        setCapturing(false);
+      }
     }
-  }, []);
+  }, [openPhoto]);
 
   // ── Swipe-up gesture → gallery ────────────────────────────────────────────
   const swipeUp = Gesture.Pan().onEnd(e => {
@@ -757,27 +835,31 @@ export default function CameraPage() {
 
   // ── ArticleModal handlers ──────────────────────────────────────────────────
   const handleModalClose = useCallback(() => {
-    // Closing the modal returns to the crop preview (or camera if no crop yet)
-    setCropped(null);
+    // Closing the sheet drops the photo and goes back to the camera.
+    setPhoto(null);
+    setOriginal(null);
   }, []);
 
   const handleModalSubmit = useCallback(
-    async (data: ArticleFormData) => {
+    async (data: ArticleFormData, opts?: { another?: boolean }) => {
       // First-ever item with no closet yet: create a default closet on the fly
       // instead of silently dropping the save (the old dead end — the form
       // just did nothing). Errors propagate to ArticleModal's inline error.
       const closetId =
         targetCloset?._id ?? (await createCloset('My Closet'))._id;
       await addArticle(closetId, data);
-      setCropped(null);
-      setRaw(null);
-      // Atomically dismiss the modal AND land on Closet so the user sees
-      // their new item. dismissTo is essential here when returnParam is set
-      // (came from camera tab) — otherwise the camera-tab placeholder would
-      // re-focus and re-push the modal.
-      router.dismissTo('/(tabs)/closet');
+      setPhoto(null);
+      setOriginal(null);
+      if (opts?.another) {
+        // Camera stays open for the next piece. If that was the last free
+        // slot, the cap guard below swaps the camera for the limit screen.
+        hapticSuccess();
+        setAddedCount(n => n + 1);
+        return;
+      }
+      finish();
     },
-    [targetCloset, addArticle, createCloset, router],
+    [targetCloset, addArticle, createCloset, finish],
   );
 
   // ─── Guards ─────────────────────────────────────────────────────────────────
@@ -797,7 +879,7 @@ export default function CameraPage() {
       <LimitReachedScreen
         limit={itemLimit ?? FREE_ITEM_LIMIT}
         onUpgrade={() => router.replace({ pathname: UPGRADE_ROUTE, params: { from: 'items' } } as any)}
-        onCancel={dismiss}
+        onCancel={closeCamera}
       />,
     );
   }
@@ -816,14 +898,17 @@ export default function CameraPage() {
   }
   if (!targetCloset) return inSecondaryPane(<NoClosetScreen onClose={dismiss} />);
 
-  // ── Stage 2: Crop ─────────────────────────────────────────────────────────
-  if (raw && !cropped) {
+  // ── Optional crop, opened from the add sheet ──────────────────────────────
+  if (photo && original && cropping) {
     return (
       <View style={{ flex: 1, backgroundColor: '#000' }}>
         <CropPreview
-          image={raw}
-          onCancel={() => setRaw(null)}
-          onConfirm={(croppedImg) => setCropped(croppedImg)}
+          image={original}
+          onCancel={() => setCropping(false)}
+          onConfirm={(croppedImg) => {
+            setPhoto(croppedImg);
+            setCropping(false);
+          }}
           paneWidth={primaryWidth}
         />
       </View>
@@ -899,7 +984,7 @@ export default function CameraPage() {
     return (
       <Pressable
         style={[st.closeWrap, { top: closeTop }]}
-        onPress={dismiss}
+        onPress={closeCamera}
         accessibilityRole="button"
         accessibilityLabel="Close camera and return"
         hitSlop={8}
@@ -944,30 +1029,56 @@ export default function CameraPage() {
           <View style={[st.swipeHint, { bottom: barBottom + 80 }]}>
             <Text style={st.swipeHintText}>↑  swipe for library</Text>
           </View>
+
+          {capturing ? (
+            <View style={st.busy} pointerEvents="none">
+              <ActivityIndicator color="#fff" size="large" />
+            </View>
+          ) : null}
         </View>
       </GestureDetector>
+
+      {/* What to shoot, or how many pieces this sitting has added. */}
+      {addedCount > 0 || hintParam ? (
+        <View style={[st.topPill, { top: closeTop + 7 }]} pointerEvents="none">
+          <Text style={st.topPillText} accessibilityLiveRegion="polite">
+            {addedCount > 0
+              ? `${addedCount} added · next piece`
+              : hintParam}
+          </Text>
+        </View>
+      ) : null}
 
       <CloseButton />
       <ControlBar />
       </View>
 
-      {/* ArticleModal — shown after crop confirm */}
-      {cropped && (twoPane ? (
+      {/* Add sheet — opens as soon as a photo is taken or picked. Keyed by
+          the photo so a crop restarts identification and the upload. */}
+      {photo && (twoPane ? (
         <View style={{ flex: 1, paddingRight: insets.right, backgroundColor: colors.bgDefault }}>
           <ArticleModal
+            key={photo.localUri}
             inline
+            quick
+            addedCount={addedCount}
             closetId={targetCloset._id}
             onClose={handleModalClose}
             onSubmit={handleModalSubmit}
-            initialImageData={cropped}
+            onCrop={() => setCropping(true)}
+            initialImageData={photo}
           />
         </View>
       ) : (
         <ArticleModal
+          key={photo.localUri}
+          quick
+          addedCount={addedCount}
           closetId={targetCloset._id}
           onClose={handleModalClose}
           onSubmit={handleModalSubmit}
-          initialImageData={cropped}
+          onCrop={() => setCropping(true)}
+          initialImageData={photo}
         />
       ))}
     </View>
@@ -1075,6 +1186,29 @@ const st = StyleSheet.create({
   swipeHint: {
     position: 'absolute',
     alignSelf: 'center',
+  },
+  busy: {
+    position: 'absolute',
+    top: 0, left: 0, right: 0, bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.25)',
+  },
+  topPill: {
+    position: 'absolute',
+    alignSelf: 'center',
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(10,10,20,0.55)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.22)',
+  },
+  topPillText: {
+    fontFamily: fonts.body,
+    fontSize: fontSizes.sm,
+    fontWeight: fontWeights.semibold,
+    color: '#fff',
   },
   swipeHintText: {
     fontFamily: fonts.body,

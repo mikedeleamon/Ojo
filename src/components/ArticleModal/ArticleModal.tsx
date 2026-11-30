@@ -424,14 +424,150 @@ const ColorField = ({
     );
 };
 
+
+// The quick add's top half: the photo as shot (with an optional Crop), Ojo's
+// guess as three tags, and More details for everything else. In the dev data
+// people kept the auto-identified type for 21 of 25 pieces, so accepting the
+// guess is the default and changing it is one tap away.
+const QuickGuess = ({
+    form,
+    identifying,
+    previewError,
+    onPreviewError,
+    localUri,
+    onCrop,
+    showDetails,
+    onShowDetails,
+    onTypeChange,
+}: {
+    form: ArticleFormData;
+    identifying: boolean;
+    previewError: boolean;
+    onPreviewError: () => void;
+    localUri?: string;
+    onCrop?: () => void;
+    showDetails: boolean;
+    onShowDetails: () => void;
+    onTypeChange: (type: string) => void;
+}) => {
+    const { colors } = useTheme();
+    const st = useMemo(() => makeSt(colors), [colors]);
+    const tags: { key: string; label: string; dot?: string }[] = [];
+    if (form.clothingType) tags.push({ key: 'type', label: form.clothingType });
+    if (form.color) tags.push({ key: 'color', label: form.color, dot: SWATCH[form.color] ?? colors.glassBg });
+    if (form.fabricType) tags.push({ key: 'fabric', label: form.fabricType });
+    const noGuess = !identifying && !form.clothingType;
+
+    return (
+        <View style={st.quickSection}>
+            <View style={st.quickPhotoWrap}>
+                {localUri && !previewError ? (
+                    <Image
+                        source={{ uri: localUri }}
+                        style={st.quickPhoto}
+                        resizeMode='cover'
+                        onError={onPreviewError}
+                        accessibilityLabel='Photo of the piece'
+                    />
+                ) : (
+                    <View style={[st.quickPhoto, st.imagePlaceholder]}>
+                        <Text style={st.imagePlaceholderText}>Image unavailable</Text>
+                    </View>
+                )}
+                {onCrop && (
+                    <Pressable
+                        style={st.cropPill}
+                        onPress={onCrop}
+                        hitSlop={6}
+                        accessibilityRole='button'
+                        accessibilityLabel='Crop photo'
+                    >
+                        <Text style={st.cropPillText}>Crop</Text>
+                    </Pressable>
+                )}
+            </View>
+
+            <View style={st.guessHead}>
+                <Text style={st.label}>Ojo thinks</Text>
+                {!showDetails && !noGuess && !identifying && (
+                    <Pressable
+                        onPress={onShowDetails}
+                        hitSlop={8}
+                        accessibilityRole='button'
+                        accessibilityLabel='Change details'
+                    >
+                        <Text style={st.changeLink}>Change</Text>
+                    </Pressable>
+                )}
+            </View>
+
+            {identifying ? (
+                <View style={st.guessChips}>
+                    <View style={st.guessChip}>
+                        <Text style={st.guessChipText}>Identifying…</Text>
+                    </View>
+                </View>
+            ) : noGuess ? (
+                !showDetails && (
+                    <>
+                        <Text style={st.guessNote}>
+                            Ojo couldn't tell what this is. Pick a type to save it.
+                        </Text>
+                        <TypePickerField value={form.clothingType} onChange={onTypeChange} />
+                    </>
+                )
+            ) : (
+                <View style={st.guessChips}>
+                    {tags.map((t) => (
+                        <View key={t.key} style={st.guessChip}>
+                            {t.dot ? (
+                                <View style={[st.guessDot, { backgroundColor: t.dot }]} />
+                            ) : (
+                                <Text style={st.guessCheck}>✓</Text>
+                            )}
+                            <Text style={st.guessChipText}>{t.label}</Text>
+                        </View>
+                    ))}
+                </View>
+            )}
+
+            {!showDetails && (
+                <Pressable
+                    style={st.detailsRow}
+                    onPress={onShowDetails}
+                    accessibilityRole='button'
+                    accessibilityLabel='More details: name, style, store, price'
+                >
+                    <View style={{ flex: 1 }}>
+                        <Text style={st.detailsTitle}>More details</Text>
+                        <Text style={st.detailsSub}>Name, style, store, price</Text>
+                    </View>
+                    <Text style={st.detailsChev}>›</Text>
+                </Pressable>
+            )}
+        </View>
+    );
+};
+
 // ─── Main component ───────────────────────────────────────────────────────────
 
 interface Props {
     /** Render in place (the two-pane Closet) rather than as a sheet. */
     inline?: boolean;
+    /**
+     * The camera's fast add: Ojo's guess as three tags, every other field
+     * folded under More details, and Save & add another. Only for adds that
+     * start from a photo (initialImageData).
+     */
+    quick?: boolean;
+    /** Pieces already added in this camera sitting, shown in the header. */
+    addedCount?: number;
+    /** Opens the optional crop for the photo (quick mode). */
+    onCrop?: () => void;
     closetId: string;
     onClose: () => void;
-    onSubmit: (data: ArticleFormData) => Promise<void>;
+    /** `another` is set by Save & add another (quick mode). */
+    onSubmit: (data: ArticleFormData, opts?: { another?: boolean }) => Promise<void>;
     initialData?: ClothingArticle;
     onDelete?: () => Promise<void>;
     // Pre-captured image from the tab-bar FAB — triggers auto-identification on mount
@@ -445,6 +581,9 @@ interface Props {
 
 const ArticleModal = ({
     inline = false,
+    quick: quickProp = false,
+    addedCount = 0,
+    onCrop,
     closetId,
     onClose,
     onSubmit,
@@ -455,6 +594,9 @@ const ArticleModal = ({
     const { colors } = useTheme();
     const st = useMemo(() => makeSt(colors), [colors]);
     const isEditing = !!initialData;
+    const quick = quickProp && !isEditing && !!initialImageData;
+    // Quick mode keeps the long form folded away until asked for.
+    const [showDetails, setShowDetails] = useState(false);
     const [form, setForm] = useState<ArticleFormData>(
         initialData ? toForm(initialData) : EMPTY,
     );
@@ -738,7 +880,7 @@ const ArticleModal = ({
         }
     };
 
-    const handleSubmit = async () => {
+    const handleSubmit = async (another = false) => {
         setError(null);
         if (!form.clothingType) {
             setError('Choose a type first.');
@@ -751,7 +893,7 @@ const ArticleModal = ({
                 // Derive the legacy field from the first selected category so old
                 // server code that reads clothingCategory still works.
                 clothingCategory: form.clothingCategories[0] ?? '',
-            });
+            }, another ? { another: true } : undefined);
         } catch (err) {
             setError(getErrorMessage(err, "Couldn't save this piece. Try again."));
         } finally {
@@ -784,10 +926,18 @@ const ArticleModal = ({
                             {isEditing ? 'Edit piece' : 'Add a piece'}
                         </Text>
                     </RNView>
+                    <View style={st.headerRight}>
+                    {quick && addedCount > 0 && (
+                        <View style={st.addedPill}>
+                            <Text style={st.addedPillText}>
+                                {addedCount} added
+                            </Text>
+                        </View>
+                    )}
                     {/* In the two-pane Closet (iPhone Duo) the pane always shows a
                         piece, so ✕ only fell back to the first one and looked
                         dead. The footer's Cancel still backs out of an add. */}
-                    {!inline && (
+                    {(!inline || quick) && (
                     <Pressable
                         style={st.closeBtn}
                         onPress={onClose}
@@ -798,6 +948,7 @@ const ArticleModal = ({
                         <Text style={st.closeBtnText}>✕</Text>
                     </Pressable>
                     )}
+                    </View>
                 </View>
 
                 <ScrollView
@@ -815,7 +966,22 @@ const ArticleModal = ({
                         </View>
                     ) : null}
 
+                    {quick && (
+                        <QuickGuess
+                            form={form}
+                            identifying={identifying}
+                            previewError={previewError}
+                            onPreviewError={() => setPreviewError(true)}
+                            localUri={initialImageData?.localUri}
+                            onCrop={onCrop}
+                            showDetails={showDetails}
+                            onShowDetails={() => setShowDetails(true)}
+                            onTypeChange={handleTypeChange}
+                        />
+                    )}
+
                     {/* Image */}
+                    {!quick && (
                     <View style={st.imageSection}>
                         {form.imageUrl && !previewError ? (
                             <View style={st.previewWrap}>
@@ -1013,6 +1179,9 @@ const ArticleModal = ({
                         ) : null}
                     </View>
 
+                    )}
+
+                    {(!quick || showDetails) && (<>
                     {/* Name */}
                     <View style={st.field}>
                         <FieldLabel>
@@ -1179,6 +1348,8 @@ const ArticleModal = ({
                         />
                     )}
 
+                    </>)}
+
                     {isEditing && onDelete && (
                         <View style={st.dangerSection}>
                             <Pressable
@@ -1208,6 +1379,46 @@ const ArticleModal = ({
                 </ScrollView>
 
                 {/* Footer */}
+                {quick ? (
+                <View style={st.quickFooter}>
+                    <Pressable
+                        style={[
+                            st.quickPrimary,
+                            (saving || uploading) && { opacity: 0.5 },
+                        ]}
+                        onPress={() => handleSubmit(true)}
+                        disabled={saving || uploading}
+                        accessibilityRole='button'
+                        accessibilityLabel={
+                            uploading ? 'Uploading photo' : saving ? 'Adding' : 'Save and add another'
+                        }
+                        accessibilityState={{
+                            busy: saving || uploading,
+                            disabled: saving || uploading,
+                        }}
+                    >
+                        <Text style={st.submitBtnText}>
+                            {uploading
+                                ? 'Uploading photo…'
+                                : saving
+                                  ? 'Adding…'
+                                  : 'Save & add another'}
+                        </Text>
+                    </Pressable>
+                    <Pressable
+                        style={[
+                            st.quickSecondary,
+                            (saving || uploading) && { opacity: 0.5 },
+                        ]}
+                        onPress={() => handleSubmit(false)}
+                        disabled={saving || uploading}
+                        accessibilityRole='button'
+                        accessibilityLabel='Save and finish'
+                    >
+                        <Text style={st.cancelBtnText}>Save and finish</Text>
+                    </Pressable>
+                </View>
+                ) : (
                 <View style={st.footer}>
                     <Pressable
                         style={st.cancelBtn}
@@ -1221,7 +1432,7 @@ const ArticleModal = ({
                             st.submitBtn,
                             (saving || uploading) && { opacity: 0.5 },
                         ]}
-                        onPress={handleSubmit}
+                        onPress={() => handleSubmit()}
                         disabled={saving || uploading}
                         accessibilityRole='button'
                         accessibilityLabel={
@@ -1253,6 +1464,7 @@ const ArticleModal = ({
                         </Text>
                     </Pressable>
                 </View>
+                )}
             </SafeAreaView>
     );
 

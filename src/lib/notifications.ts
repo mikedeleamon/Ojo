@@ -6,6 +6,13 @@ import axios from '../api/client';
 import { authHeaders, getToken } from './auth';
 import { NotificationSettings } from '../types';
 import { storage } from './storage';
+import {
+  PROMPT_HOUR,
+  loadPromptDates,
+  promptAllowed,
+  recordPromptDate,
+  type GapPromptItem,
+} from './gapPrompt';
 
 // Show alerts for foreground notifications
 Notifications.setNotificationHandler({
@@ -883,4 +890,57 @@ export const reconcileSameDayNudges = async (): Promise<void> => {
   } catch {
     // Best-effort — leave the existing schedule alone on a transient failure.
   }
+};
+
+// ─── Missing-piece prompt ("Have one? Snap it") ─────────────────────────────────
+// One evening notification when tomorrow's outfit has a gap the closet can't
+// fill, asking the person to photograph the piece rather than buy one. Content
+// and the weekly cap live in lib/gapPrompt.ts; which gap, in
+// lib/gapPromptDay.ts. Rides the Closet Gap Nudge toggle (closetGapEnabled).
+
+const GAP_PROMPT_ID = 'ojo_gapprompt';
+
+export const cancelGapPrompt = async (): Promise<void> => {
+  await Notifications.cancelScheduledNotificationAsync(GAP_PROMPT_ID).catch(() => {});
+};
+
+/**
+ * (Re)schedule tonight's prompt, or cancel it when there's nothing to ask.
+ *
+ * Always cancels first, like the other schedulers, so a gap the person filled
+ * this afternoon doesn't still fire at 7 pm. Returns whether a prompt is now
+ * scheduled; false when it's past PROMPT_HOUR, the weekly cap is used up, or
+ * notifications aren't allowed.
+ */
+export const scheduleGapPrompt = async (
+  item: GapPromptItem | null,
+  now: Date = new Date(),
+): Promise<boolean> => {
+  await cancelGapPrompt();
+  if (!item) return false;
+
+  const { status } = await Notifications.getPermissionsAsync();
+  if (status !== 'granted') return false;
+
+  const fireAt = new Date(now);
+  fireAt.setHours(PROMPT_HOUR, 0, 0, 0);
+  if (fireAt <= now) return false;
+  if (!promptAllowed(await loadPromptDates(), now)) return false;
+
+  try {
+    await Notifications.scheduleNotificationAsync({
+      identifier: GAP_PROMPT_ID,
+      content: {
+        title: item.title,
+        body: item.body,
+        // Home, where the same ask sits at the top with the Snap it button.
+        data: { url: 'ojo://outfit' },
+      },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: fireAt },
+    });
+  } catch {
+    return false;
+  }
+  await recordPromptDate(now);
+  return true;
 };

@@ -45,7 +45,14 @@ export const showAccessDeniedAlert = (source: 'camera' | 'library'): void => {
   );
 };
 
-export const pickImage = async (): Promise<ImageResult> => {
+/**
+ * `crop: false` (the camera's library button) skips the system's square crop
+ * and returns the photo as it is, with a file URI in `uri` and no base64: the
+ * caller downsizes it (CameraPage's preparePhoto), and the crop is optional
+ * there. Everywhere else keeps the square crop and the data URI.
+ */
+export const pickImage = async (opts: { crop?: boolean } = {}): Promise<ImageResult> => {
+  const crop = opts.crop ?? true;
   try {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== 'granted') {
@@ -55,14 +62,23 @@ export const pickImage = async (): Promise<ImageResult> => {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
       quality:    0.7,
-      base64:     true,
-      allowsEditing: true,
-      aspect:     [1, 1],
+      base64:     crop,
+      allowsEditing: crop,
+      ...(crop ? { aspect: [1, 1] as [number, number] } : {}),
     });
 
     if (result.canceled) return { uri: null, localUri: null, width: null, height: null, error: null };
 
     const asset = result.assets[0];
+    if (!crop) {
+      return {
+        uri:      asset.uri,
+        localUri: asset.uri,
+        width:    asset.width  ?? null,
+        height:   asset.height ?? null,
+        error:    null,
+      };
+    }
     if (!asset.base64) return { uri: null, localUri: null, width: null, height: null, error: 'Could not read image.' };
 
     const approxBytes = asset.base64.length * 0.75;

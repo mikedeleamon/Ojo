@@ -39,6 +39,7 @@ import {
     deviceTimeZone,
     PermissionStatus,
     type BriefDay,
+    cancelGapPrompt,
 } from '../../../lib/notifications';
 import { releaseReconcile } from '../../../lib/launchReconcile';
 import {
@@ -407,10 +408,12 @@ export default function NotificationsScreen() {
         try {
             // The Morning Brief is scheduled on-device now, so it needs notification
             // permission but not a push token — only the server-sent alerts do.
-            const needsToken = ns.weatherChangeEnabled || ns.closetGapEnabled;
+            // The Missing Piece Heads-up (closetGapEnabled) is local too now.
+            const needsToken = ns.weatherChangeEnabled;
 
             const needsPermission =
-                needsToken || ns.morningBriefEnabled || ns.sameDayNudgeEnabled;
+                needsToken || ns.morningBriefEnabled || ns.sameDayNudgeEnabled ||
+                ns.closetGapEnabled;
 
             if (needsPermission && permission !== 'granted') {
                 const status = await requestPermission();
@@ -459,6 +462,11 @@ export default function NotificationsScreen() {
             // generation, which this screen doesn't have.
             if (!ns.sameDayNudgeEnabled) {
                 await cancelSameDayNudges();
+            }
+
+            // Same again for the evening missing-piece prompt.
+            if (!ns.closetGapEnabled) {
+                await cancelGapPrompt();
             }
 
             await storage.setItem(
@@ -748,8 +756,8 @@ export default function NotificationsScreen() {
                         <Row st={st}>
                             <RowLabel
                                 st={st}
-                                title='Closet Gap Nudge'
-                                subtitle='Suggests adding missing pieces when your closet lacks gear for the forecast.'
+                                title='Missing Piece Heads-up'
+                                subtitle="An evening note, at most twice a week, when tomorrow needs something Ojo hasn't seen in your closet."
                             />
                             <Switch
                                 value={ns.closetGapEnabled}
@@ -765,7 +773,7 @@ export default function NotificationsScreen() {
                                         ? colors.toggleThumbActive
                                         : colors.textMuted
                                 }
-                                accessibilityLabel='Closet Gap Nudge'
+                                accessibilityLabel='Missing Piece Heads-up'
                             />
                         </Row>
                     </GlassCard>

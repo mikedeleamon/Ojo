@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import {
-  Animated, TextInput as RNTextInput,
+  Animated, Image,
   ScrollView, KeyboardAvoidingView, Platform,
 } from 'react-native';
+import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Svg, Path, Circle } from 'react-native-svg';
 import { View, Text, Pressable, GlassCard, GlassGroup, AppSlider } from '../../components/primitives';
@@ -28,13 +29,37 @@ import { useTheme } from '../../theme/ThemeContext';
 import { ColorTokens } from '../../theme/tokens';
 import { makeStyles } from './OnboardingPage.styles';
 import { GENDERS } from '../../lib/colors/palettes';
+import { useClosets } from '../../hooks/useClosets';
+import { roleOf } from '../../lib/outfit/roles';
+import type { OutfitRole } from '../../lib/outfit/types';
+import GarmentSilhouette from '../../components/GarmentSilhouette';
 
 const STYLES_LIST = ['Casual', 'Business Casual', 'Formal', 'Athletic', 'Streetwear', 'Minimalist'];
 const TEMP_UNITS  = ['Imperial', 'Metric'] as const;
 /** Morning Brief hour turned on by onboarding, in the user's own time zone. */
 const BRIEF_HOUR_LOCAL = 7;
 /**
- * Six steps: Welcome → Location → Closet → Preferences → Notifications → Done.
+ * Step 3's first outfit. A dress counts as both top and bottom; a sweater or
+ * hoodie counts as the top, since plenty of people wear one over nothing else
+ * worth photographing.
+ */
+const FIRST_OUTFIT: {
+  key: string; label: string; add: string; hint: string; ghost: string; roles: OutfitRole[];
+}[] = [
+  { key: 'top',    label: 'Top',    add: 'Add a top',    hint: 'Snap a top you wear',          ghost: 'T-Shirt',  roles: ['top', 'midLayer', 'fullBody'] },
+  { key: 'bottom', label: 'Bottom', add: 'Add a bottom', hint: 'Snap a bottom you wear',       ghost: 'Jeans',    roles: ['bottom', 'fullBody'] },
+  { key: 'shoes',  label: 'Shoes',  add: 'Add shoes',    hint: 'Snap the shoes you wear most', ghost: 'Sneakers', roles: ['footwear'] },
+];
+
+/**
+ * Six steps: Welcome → Location → First outfit → Preferences → Notifications → Done.
+ *
+ * Step 3 used to ask for a closet name and nothing else, so people finished
+ * onboarding with an empty closet and a Home screen that couldn't dress them.
+ * It now asks for one outfit's worth of pieces (top, bottom, shoes) through
+ * the regular camera, and names the closet "My Closet" itself. "Skip for now"
+ * is on this step, before any camera permission screen, which keeps the
+ * one-button pre-permission rule App Review enforced on build 31.
  *
  * Location is step 2 because it is the app's most fundamental input — no
  * coordinates, no weather, no recommendation — and because Welcome has just
@@ -55,6 +80,7 @@ const NOTIF_HIGHLIGHTS: { emoji: string; title: string; desc: string }[] = [
   { emoji: '🌅', title: 'Morning Outfit Brief', desc: 'Your weather and outfit, ready when you wake up.' },
   { emoji: '🌧️', title: 'Weather Change Alert', desc: 'A heads-up when rain or a cold front moves in.' },
   { emoji: '🌡️', title: 'Temperature Swing Warning', desc: 'Know when to layer up before you head out.' },
+  { emoji: '🧥', title: 'Missing Piece Heads-up', desc: "An evening note, at most twice a week, when tomorrow needs something Ojo hasn't seen in your closet." },
 ];
 
 interface Props { onComplete?: () => void; }
@@ -148,10 +174,28 @@ export default function OnboardingPage({ onComplete }: Props) {
   const [locLoading, setLocLoading] = useState(false);
   const [locErr,     setLocErr]     = useState<string | null>(null);
 
-  const [closetName,    setClosetName]    = useState('My Wardrobe');
-  const [closetDone,    setClosetDone]    = useState(false);
+  const router = useRouter();
+  const { closets, preferred, createCloset } = useClosets();
   const [closetErr,     setClosetErr]     = useState<string | null>(null);
-  const [closetLoading, setClosetLoading] = useState(false);
+  const [openingCamera, setOpeningCamera] = useState(false);
+  // Photos that failed to load fall back to the garment drawing, as in Closet.
+  const [brokenImgs, setBrokenImgs] = useState<ReadonlySet<string>>(new Set());
+
+  // The newest piece filling each slot, read live from the shared closet
+  // store, so a piece saved in the camera shows here the moment it lands.
+  const firstCloset = preferred ?? closets[0] ?? null;
+  const slotPieces = useMemo(() => {
+    const arts = firstCloset?.articles ?? [];
+    return FIRST_OUTFIT.map(slot => {
+      for (let i = arts.length - 1; i >= 0; i--) {
+        if (slot.roles.includes(roleOf(arts[i]))) return arts[i];
+      }
+      return null;
+    });
+  }, [firstCloset]);
+  const filledCount = slotPieces.filter(Boolean).length;
+  const nextSlot = slotPieces.findIndex(p => !p);
+  const outfitDone = nextSlot === -1;
 
   const [styleChoice,  setStyleChoice]  = useState<string[]>(settings.clothingStyles?.length ? settings.clothingStyles : ['Casual']);
   const [genderChoice, setGenderChoice] = useState<string>(settings.gender || 'All');
@@ -230,18 +274,24 @@ export default function OnboardingPage({ onComplete }: Props) {
     }
   };
 
-  const handleCreateCloset = async () => {
-    if (!closetName.trim()) return;
-    setClosetLoading(true);
+  // Opens the regular camera for one slot. Save and finish brings the person
+  // back here (from=onboarding); Save & add another lets them shoot all three
+  // in one go. The closet is created on the first tap, named like the one the
+  // camera makes for an account without any.
+  const openCameraFor = async (i: number) => {
+    if (openingCamera) return;
     setClosetErr(null);
+    setOpeningCamera(true);
     try {
-      await axios.post('/api/closets', { name: closetName.trim() }, auth());
-      setClosetDone(true);
-      hapticSuccess();
+      const closet = firstCloset ?? await createCloset('My Closet');
+      router.push({
+        pathname: '/capture',
+        params: { closetId: closet._id, from: 'onboarding', hint: FIRST_OUTFIT[Math.max(0, i)].hint },
+      });
     } catch {
-      setClosetErr('Could not create closet — you can create one later in My Closet.');
+      setClosetErr("Couldn't set up your closet. Check your connection and try again, or skip for now.");
     } finally {
-      setClosetLoading(false);
+      setOpeningCamera(false);
     }
   };
 
@@ -278,7 +328,7 @@ export default function OnboardingPage({ onComplete }: Props) {
       const status = await requestPermission();
       if (status === 'granted') {
         await registerPushToken();
-        // Turn on the three briefs we just showcased so granting permission
+        // Turn on the notifications we just showcased so granting permission
         // actually produces notifications. Without this the toggle is a no-op
         // and the user hears nothing until they dig into Settings. They can
         // still fine-tune or disable any of these there.
@@ -296,6 +346,9 @@ export default function OnboardingPage({ onComplete }: Props) {
             timeZone:              deviceTimeZone(),
             weatherChangeEnabled:  true,
             tempSwingEnabled:      true,
+            // The evening "Have one? Snap it" prompt (lib/gapPrompt.ts), listed
+            // above as Missing Piece Heads-up.
+            closetGapEnabled:      true,
           },
           auth(),
         );
@@ -473,59 +526,66 @@ export default function OnboardingPage({ onComplete }: Props) {
                 </View>
               )}
 
-              {/* ── Step 3: Create Closet ────────────────────────────────────── */}
+              {/* ── Step 3: First outfit ─────────────────────────────────────── */}
               {step === 3 && (
                 <View style={st.stepShell}>
                   <Dots step={3} colors={colors} />
-                  <StepIcon colors={colors}>
-                    <Svg width={28} height={28} viewBox="0 0 24 24" fill="none">
-                      <Path
-                        d="M12 4a2 2 0 0 1 2 2c0 .74-.4 1.38-1 1.73V9l8 5.5A1 1 0 0 1 20 16H4a1 1 0 0 1-.99-1.5L11 9V7.73A2 2 0 0 1 12 4Z"
-                        stroke={colors.textSecondary} strokeWidth={1.5}
-                        strokeLinecap="round" strokeLinejoin="round"
-                      />
-                    </Svg>
-                  </StepIcon>
-                  <Text style={st.stepHeading}>Name your first closet</Text>
-                  <Text style={st.stepDesc}>This will hold your clothes. You can create more later.</Text>
+                  <Text style={st.stepHeading}>
+                    {outfitDone ? "That's an outfit" : "Start with today's outfit"}
+                  </Text>
+                  <Text style={st.stepDesc}>
+                    {outfitDone
+                      ? 'Tomorrow morning Ojo dresses you from your own closet. Add more any time from the Closet tab.'
+                      : "Add a top, a bottom and the shoes you'd wear. Tomorrow morning Ojo dresses you from your own closet."}
+                  </Text>
 
-                  {closetDone ? (
-                    <View style={st.successBadge}>
-                      <Svg width={18} height={18} viewBox="0 0 18 18" fill="none">
-                        <Circle cx={9} cy={9} r={8} stroke="rgba(52,211,153,0.8)" strokeWidth={1.5} />
-                        <Path d="M5.5 9l2.5 2.5 4.5-4.5" stroke="rgba(52,211,153,0.9)"
-                          strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
-                      </Svg>
-                      <Text style={st.successText}>"{closetName}" created!</Text>
-                    </View>
-                  ) : (
-                    <>
-                      {closetErr ? <Text style={st.errText}>{closetErr}</Text> : null}
-                      <View style={st.inputRow}>
-                        <RNTextInput
-                          style={st.textInput}
-                          value={closetName}
-                          onChangeText={setClosetName}
-                          placeholder="My Wardrobe"
-                          placeholderTextColor={colors.textMuted}
-                          onSubmitEditing={handleCreateCloset}
-                          returnKeyType="done"
-                          autoFocus
-                          textAlign="center"
-                        />
-                      </View>
-                      <Pressable
-                        style={[st.primaryBtn, (closetLoading || !closetName.trim()) && st.primaryBtnDisabled]}
-                        onPress={handleCreateCloset}
-                        disabled={closetLoading || !closetName.trim()}
-                        accessibilityRole="button"
-                        accessibilityLabel={closetLoading ? 'Creating closet' : 'Create closet'}
-                        accessibilityState={{ busy: closetLoading, disabled: closetLoading || !closetName.trim() }}
-                      >
-                        <Text style={st.primaryBtnText}>{closetLoading ? 'Creating…' : 'Create closet'}</Text>
-                      </Pressable>
-                    </>
-                  )}
+                  <View style={st.slotRow}>
+                    {FIRST_OUTFIT.map((slot, i) => {
+                      const piece = slotPieces[i];
+                      return (
+                        <Pressable
+                          key={slot.key}
+                          style={[st.slot, piece ? st.slotFull : null]}
+                          onPress={() => openCameraFor(i)}
+                          disabled={openingCamera}
+                          accessibilityRole="button"
+                          accessibilityLabel={piece ? `${slot.label} added. Add another ${slot.label.toLowerCase()}` : slot.add}
+                        >
+                          {piece?.imageUrl && !brokenImgs.has(piece.imageUrl) ? (
+                            <Image
+                              source={{ uri: piece.imageUrl }}
+                              style={st.slotImg}
+                              resizeMode="cover"
+                              onError={() => {
+                                const url = piece.imageUrl!;
+                                setBrokenImgs(prev => new Set(prev).add(url));
+                              }}
+                            />
+                          ) : (
+                            <GarmentSilhouette
+                              clothingType={piece?.clothingType ?? slot.ghost}
+                              size={34}
+                              color={piece ? colors.textPrimary : colors.textMuted}
+                            />
+                          )}
+                          <Text style={[st.slotLabel, piece ? st.slotLabelFull : null]}>{slot.label}</Text>
+                          {piece ? (
+                            <View style={st.slotTick}>
+                              <Svg width={10} height={10} viewBox="0 0 24 24" fill="none">
+                                <Path d="M5 12.5 L10 17 L19 7" stroke="#062b1f" strokeWidth={3.2}
+                                  strokeLinecap="round" strokeLinejoin="round" />
+                              </Svg>
+                            </View>
+                          ) : null}
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+
+                  <Text style={st.slotProgress}>
+                    {outfitDone ? '3 of 3' : `${filledCount} of 3 · about a minute`}
+                  </Text>
+                  {closetErr ? <Text style={st.errText}>{closetErr}</Text> : null}
 
                   <View style={st.navRow}>
                     <Pressable
@@ -536,18 +596,40 @@ export default function OnboardingPage({ onComplete }: Props) {
                     >
                       <Text style={st.ghostBtnText}>Back</Text>
                     </Pressable>
-                    <Pressable
-                      style={[st.primaryBtn, (!closetDone && !closetErr) && st.primaryBtnDisabled]}
-                      onPress={() => advance(4)}
-                      disabled={!closetDone && !closetErr}
-                      accessibilityRole="button"
-                      accessibilityLabel={closetErr ? 'Skip this step' : 'Next'}
-                      accessibilityState={{ disabled: !closetDone && !closetErr }}
-                    >
-                      <Text style={st.primaryBtnText}>{closetErr ? 'Skip this step' : 'Next'}</Text>
-                      <ArrowRight color={colors.saveBtnText} />
-                    </Pressable>
+                    {outfitDone ? (
+                      <Pressable
+                        style={st.primaryBtn}
+                        onPress={() => { hapticSuccess(); advance(4); }}
+                        accessibilityRole="button"
+                        accessibilityLabel="Next"
+                      >
+                        <Text style={st.primaryBtnText}>Next</Text>
+                        <ArrowRight color={colors.saveBtnText} />
+                      </Pressable>
+                    ) : (
+                      <Pressable
+                        style={[st.primaryBtn, openingCamera && st.primaryBtnDisabled]}
+                        onPress={() => openCameraFor(nextSlot)}
+                        disabled={openingCamera}
+                        accessibilityRole="button"
+                        accessibilityLabel={FIRST_OUTFIT[nextSlot]?.add ?? 'Add a piece'}
+                        accessibilityState={{ busy: openingCamera, disabled: openingCamera }}
+                      >
+                        <Text style={st.primaryBtnText}>
+                          {openingCamera ? 'Opening…' : FIRST_OUTFIT[nextSlot]?.add ?? 'Add a piece'}
+                        </Text>
+                      </Pressable>
+                    )}
                   </View>
+                  {!outfitDone && (
+                    <Pressable
+                      onPress={() => advance(4)}
+                      accessibilityRole="button"
+                      accessibilityLabel="Skip for now"
+                    >
+                      <Text style={st.skipLink}>Skip for now</Text>
+                    </Pressable>
+                  )}
                 </View>
               )}
 

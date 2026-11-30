@@ -95,3 +95,6 @@ scripts/whats-new-video/out/
 scripts/whats-new-video/footage/
 scripts/whats-new-video/demo-account.local.json
 scripts/whats-new-video/assets/bezel/
+
+# Closet photo work: throwaway dev-DB test account for the gap card
+scripts/closet-photo-model/*.local.json
