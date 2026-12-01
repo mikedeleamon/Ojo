@@ -48,12 +48,7 @@ export const makeStyles = (colors: ColorTokens) => StyleSheet.create({
         justifyContent: 'space-between',
         paddingHorizontal: spacing.md,
     },
-    gearBtn: { borderRadius: 999, overflow: 'hidden' },
-    gearBtnInner: { padding: 8 },
-    locationsBtn: { borderRadius: 999, overflow: 'hidden' },
-    locationsBtnInner: { padding: 8 },
     locationsBtnPlaceholder: { width: 44, height: 44 },
-    barBtnInnerStacked: { padding: 11 },
     miniWrap: {
         maxWidth: '60%',
     },

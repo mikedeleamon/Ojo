@@ -33,6 +33,7 @@ import { View, Text, GlassCard } from '../primitives';
 import GearIcon from '../icons/GearIcon';
 import { useIconOnlyNav } from '../../hooks/useIconOnlyNav';
 import LocationsIcon from '../icons/LocationsIcon';
+import { HeaderGlassButton } from './HeaderGlassButton';
 import CameraIcon from '../icons/CameraIcon';
 import api from '../../api/client';
 import { authHeaders } from '../../lib/auth';
@@ -119,6 +120,10 @@ import type { ScrollViewRef } from '../../types/nativeRefs';
  * with the clock, beside it rather than under it.
  */
 const STACKED_NAV_ROW_TOP = 3;
+// Home's Location and Settings glyphs (white, 22 pt), shared with the Duo's
+// nav-bar items in MainPage.
+const LOCATION_GLYPH = require('../../../assets/images/ojo_header_location.png');
+const SETTINGS_GLYPH = require('../../../assets/images/ojo_header_settings.png');
 
 /**
  * Two panes: the clear space above the capitals of the 36 pt city name. The
@@ -287,6 +292,9 @@ const WeatherHUD = ({
     // Duo inner screen turned upright: weather above the fold, outfit below it.
     const stacked = useStackedHome();
     const isStacked = stacked !== null;
+    // Location and Settings: 22 pt glyph in a 38 pt circle, 44 on the Duo's
+    // stacked layout where the row has the room.
+    const barBtnSize = isStacked ? 44 : 38;
     const twoPane = fold.mode === 'two-pane' && fold.axis === 'row' && fold.panes !== null;
     // Where the weather has its own pane, pull to refresh starts from it.
     const refreshFromWeather = twoPane || isStacked;
@@ -307,6 +315,7 @@ const WeatherHUD = ({
           }
         : null;
     const nav = useAppNavigation();
+    const openSettings = useCallback(() => nav.push('/account'), [nav]);
     // Regular iPhone: page links show an icon, not text (useIconOnlyNav).
     const iconOnlyNav = useIconOnlyNav();
     // Seed the resolved place (coords + city name) from the cached snapshot so
@@ -2003,27 +2012,17 @@ const WeatherHUD = ({
                         pointerEvents='box-none'
                     >
                         {onOpenLocations && !sideRail ? (
-                            <GlassCard
-                                glassStyle='clear'
-                                style={st.locationsBtn}
+                            <HeaderGlassButton
+                                onPress={onOpenLocations}
+                                accessibilityLabel='Switch location'
+                                glyph={LOCATION_GLYPH}
+                                icon={<LocationsIcon decorative />}
+                                size={barBtnSize}
                                 // Light skies: the buttons take the tiles' scrim,
                                 // or their white glyphs drop under 3:1.
-                                tintColor={lightSky ? LIGHT_SKY_SCRIM : undefined}
+                                glassTint={lightSky ? LIGHT_SKY_SCRIM : undefined}
                                 disableGlass={!perf.glass}
-                            >
-                                <Pressable
-                                    onPress={onOpenLocations}
-                                    accessibilityLabel='Switch location'
-                                    accessibilityRole='button'
-                                    style={({ pressed }) => [
-                                        st.locationsBtnInner,
-                                        stacked && st.barBtnInnerStacked,
-                                        { opacity: pressed ? 0.6 : 1 },
-                                    ]}
-                                >
-                                    <LocationsIcon decorative />
-                                </Pressable>
-                            </GlassCard>
+                            />
                         ) : (
                             <View style={st.locationsBtnPlaceholder} />
                         )}
@@ -2065,25 +2064,15 @@ const WeatherHUD = ({
                         {sideRail ? (
                             <View style={st.locationsBtnPlaceholder} />
                         ) : (
-                            <GlassCard
-                                glassStyle='clear'
-                                style={st.gearBtn}
-                                tintColor={lightSky ? LIGHT_SKY_SCRIM : undefined}
+                            <HeaderGlassButton
+                                onPress={openSettings}
+                                accessibilityLabel='Account settings'
+                                glyph={SETTINGS_GLYPH}
+                                icon={<GearIcon decorative />}
+                                size={barBtnSize}
+                                glassTint={lightSky ? LIGHT_SKY_SCRIM : undefined}
                                 disableGlass={!perf.glass}
-                            >
-                                <Pressable
-                                    onPress={() => nav.push('/account')}
-                                    accessibilityLabel='Account settings'
-                                    accessibilityRole='button'
-                                    style={({ pressed }) => [
-                                        st.gearBtnInner,
-                                        stacked && st.barBtnInnerStacked,
-                                        { opacity: pressed ? 0.6 : 1 },
-                                    ]}
-                                >
-                                    <GearIcon decorative />
-                                </Pressable>
-                            </GlassCard>
+                            />
                         )}
                     </View>
 
