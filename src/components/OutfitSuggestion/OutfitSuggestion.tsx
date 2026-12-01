@@ -61,6 +61,14 @@ import CameraIcon from '../icons/CameraIcon';
 import { addHistoryEntry, deleteHistoryEntry, recentlyWornWithAge, loadHistory } from '../../lib/outfitHistory';
 import WearPicker from './WearPicker';
 import {
+    isPickForToday,
+    makeOccasionPick,
+    readOccasionPick,
+    resolveOccasion,
+    saveOccasionPick,
+    type OccasionPick,
+} from '../../lib/occasionToday';
+import {
     draftFromSlots,
     emptyDraft,
     entriesToReplace,
@@ -480,6 +488,12 @@ const OutfitSuggestion = ({ weather, settings, forecasts, daily, city, coords }:
     const [occasionOverride, setOccasionOverride] = useState<OutfitOccasion>(
         settings.occasion ?? 'everyday',
     );
+    // The chip picked today (lib/occasionToday), and the Preferences default
+    // it was picked over, so a new default can replace it.
+    const occasionPickRef = useRef<OccasionPick | null>(null);
+    const defaultOccasionRef = useRef<OutfitOccasion | undefined>(undefined);
+    const settingsOccasionRef = useRef(settings.occasion);
+    settingsOccasionRef.current = settings.occasion;
     const [gapCard, setGapCard] = useState<GapCardState | null>(null);
     const [gapDismissed, setGapDismissed] = useState(false);
     // Bumped when the person answers the card, so the effect below re-reads
@@ -594,8 +608,42 @@ const OutfitSuggestion = ({ weather, settings, forecasts, daily, city, coords }:
         setShowBreakdown(false);
         setRemovedByOutfit(new Map());
         setSwaps(new Map());
-        setOccasionOverride(settings.occasion ?? 'everyday');
+        // A new default from Preferences wins over today's chip; any other
+        // settings change keeps the chip picked today.
+        if (defaultOccasionRef.current !== settings.occasion) {
+            if (defaultOccasionRef.current !== undefined) occasionPickRef.current = null;
+            defaultOccasionRef.current = settings.occasion;
+        }
+        setOccasionOverride(resolveOccasion(occasionPickRef.current, settings.occasion));
     }, [settings]);
+
+    // The chip picked today survives relaunches until midnight.
+    useEffect(() => {
+        let cancelled = false;
+        void readOccasionPick().then((pick) => {
+            if (cancelled || !pick) return;
+            occasionPickRef.current = pick;
+            setOccasionOverride(resolveOccasion(pick, settingsOccasionRef.current));
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
+    // Back in the app after midnight: yesterday's chip no longer counts.
+    useEffect(() => {
+        const sub = AppState.addEventListener('change', (state) => {
+            const pick = occasionPickRef.current;
+            if (state !== 'active' || !pick) return;
+            if (isPickForToday(pick)) return;
+            occasionPickRef.current = null;
+            setOccasionOverride(settingsOccasionRef.current ?? 'everyday');
+            setActiveIdx(0);
+            setShowBreakdown(false);
+            setRemovedByOutfit(new Map());
+        });
+        return () => sub.remove();
+    }, []);
 
     const effectiveSettings = useMemo(
         () => ({ ...settings, occasion: occasionOverride }),
@@ -1616,6 +1664,9 @@ const OutfitSuggestion = ({ weather, settings, forecasts, daily, city, coords }:
                     <OccasionChips
                         active={occasionOverride}
                         onChange={(o) => {
+                            const pick = makeOccasionPick(o);
+                            occasionPickRef.current = pick;
+                            void saveOccasionPick(pick);
                             setOccasionOverride(o);
                             setActiveIdx(0);
                             setShowBreakdown(false);
