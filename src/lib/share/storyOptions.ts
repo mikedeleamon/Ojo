@@ -24,6 +24,15 @@ export type ShareStoryInput =
       backgroundVideo: string;
       /** data:image/png;base64,... — the card as a sticker, transparent outside its corners. */
       stickerImage: string;
+    })
+  | (ShareStoryCommon & {
+      kind: 'sticker';
+      /**
+       * data:image/png;base64,... — the card alone, transparent around it.
+       * Instagram lays it over a gradient of the two background colors, and
+       * people can move, resize and rotate it like any sticker.
+       */
+      stickerImage: string;
     });
 
 /**
@@ -43,6 +52,7 @@ export function buildStoryOptions(
     ...(input.attributionURL ? { attributionURL: input.attributionURL } : {}),
   };
   if (input.kind === 'image') return { ...common, backgroundImage: input.backgroundImage };
+  if (input.kind === 'sticker') return { ...common, stickerImage: input.stickerImage };
   if (!input.backgroundVideo.startsWith('file://')) return null;
   return { ...common, backgroundVideo: input.backgroundVideo, stickerImage: input.stickerImage };
 }

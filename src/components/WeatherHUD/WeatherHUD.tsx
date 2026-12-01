@@ -2106,10 +2106,10 @@ const WeatherHUD = ({
                                 isMetric={isMetric}
                             />
                         )}
-                        renderSticker={(stickerRef) => (
+                        renderSticker={(stickerRef, stickerVariant) => (
                             <WeatherForecastShareCard
                                 ref={stickerRef}
-                                variant='sticker'
+                                variant={stickerVariant}
                                 place={place?.name ?? 'My Location'}
                                 weather={weather}
                                 hourly={forecasts}
@@ -2117,8 +2117,6 @@ const WeatherHUD = ({
                             />
                         )}
                         attributionURL={weatherShareLink()}
-                        backgroundTopColor='#0C4A6E'
-                        backgroundBottomColor='#0F172A'
                         look={weather ? lookFor({ condition: bgCondition, isDayTime: bgIsDay, sun }) : undefined}
                     />
                 </View>

@@ -5,7 +5,7 @@ import { humanizeConditionShort } from '../../lib/weather/humanizeCondition';
 import { fToC } from '../../lib/units';
 import WeatherIconDisplay from '../WeatherIconDisplay/WeatherIconDisplay';
 import ShareCardFrame from './ShareCardFrame';
-import type { ShareCardVariant } from './ShareCardFrame.styles';
+import { CLEAR_TEXT_SHADOW, type ShareCardVariant } from './ShareCardFrame.styles';
 import cs from './shareCardCommon.styles';
 import { fonts, fontSizes } from '../../theme/tokens';
 import { StyleSheet } from 'react-native';
@@ -18,7 +18,7 @@ interface WeatherForecastShareCardProps {
   hourly: Forecast[];
   /** Render temperatures in °C rather than °F. */
   isMetric?: boolean;
-  /** 'sticker' for a video Story; see ShareCardFrame. */
+  /** 'sticker' or 'clear' for a sticker Story; see ShareCardFrame. */
   variant?: ShareCardVariant;
 }
 
@@ -44,6 +44,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.18)',
     gap: 6,
+  },
+  // A clear sticker drops the tile boxes: the hours float like the rest.
+  hourTileClear: {
+    backgroundColor: 'transparent',
+    borderWidth: 0,
+    paddingVertical: 4,
+  },
+  clearTemp: {
+    fontSize: 64,
+    lineHeight: 70,
   },
   hourLabel: {
     fontFamily: fonts.bodySemiBold,
@@ -72,26 +82,28 @@ const WeatherForecastShareCard = forwardRef<ViewRef, WeatherForecastShareCardPro
         : weather.Temperature.Imperial.Value,
     );
     const upcoming = hourly.slice(0, 5);
+    const clear = variant === 'clear';
+    const shadow = clear ? CLEAR_TEXT_SHADOW : null;
 
     return (
       <ShareCardFrame gradientColors={['#0C4A6E', '#0F172A', '#0F172A']} variant={variant} ref={ref}>
-        <Text style={cs.eyebrow}>{place}</Text>
-        <Text style={cs.headline}>{currentTemp}°</Text>
+        <Text style={[cs.eyebrow, clear && { color: 'rgba(255,255,255,0.9)' }, shadow]}>{place}</Text>
+        <Text style={[cs.headline, clear && styles.clearTemp, shadow]}>{currentTemp}°</Text>
         <View style={styles.conditionRow}>
           <WeatherIconDisplay
             condition={weather.WeatherText}
             isDay={weather.IsDayTime}
             size='small'
           />
-          <Text style={cs.subline}>
+          <Text style={[cs.subline, clear && { color: '#FFFFFF' }, shadow]}>
             {humanizeConditionShort(weather.WeatherText)}
           </Text>
         </View>
 
         <View style={styles.hourRow}>
           {upcoming.map((h, i) => (
-            <View key={h.DateTime} style={styles.hourTile}>
-              <Text style={styles.hourLabel}>
+            <View key={h.DateTime} style={[styles.hourTile, clear && styles.hourTileClear]}>
+              <Text style={[styles.hourLabel, clear && { color: 'rgba(255,255,255,0.9)' }, shadow]}>
                 {i === 0 ? 'Now' : hourLabel(h.DateTime)}
               </Text>
               <WeatherIconDisplay
@@ -99,7 +111,7 @@ const WeatherForecastShareCard = forwardRef<ViewRef, WeatherForecastShareCardPro
                 isDay={h.IsDaylight}
                 size='small'
               />
-              <Text style={styles.hourTemp}>
+              <Text style={[styles.hourTemp, shadow]}>
                 {isMetric
                   ? fToC(h.Temperature.Value)
                   : Math.round(h.Temperature.Value)}

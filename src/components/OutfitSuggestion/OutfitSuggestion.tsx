@@ -2031,10 +2031,10 @@ const OutfitSuggestion = ({ weather, settings, forecasts, daily, city, coords }:
                         tempScale={tempScaleOf(settings)}
                     />
                 )}
-                renderSticker={(stickerRef) => (
+                renderSticker={(stickerRef, stickerVariant) => (
                     <TodayOutfitShareCard
                         ref={stickerRef}
-                        variant='sticker'
+                        variant={stickerVariant}
                         slots={confirmSlots}
                         score={confirmScore}
                         isPersonalized={scoreLevel === 'active'}

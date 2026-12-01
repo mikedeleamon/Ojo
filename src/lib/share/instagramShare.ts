@@ -16,9 +16,11 @@
  * to the generic share sheet until both the native module and the App ID are
  * in place.
  *
- * Two kinds of Story: an image (the whole card as a PNG background) or a video
- * (a library loop as the background, the card as a transparent sticker on
- * top — see ShareToInstagramSheet and docs/prerendered-visuals-plan.md, Phase 1).
+ * Three kinds of Story: an image (the whole card as a PNG background), a
+ * sticker (the card alone as a movable sticker over Instagram's own gradient
+ * of the two background colors), or a video (a library loop as the background,
+ * the card as a sticker on top — see ShareToInstagramSheet and
+ * docs/prerendered-visuals-plan.md, Phase 1).
  */
 
 import { Linking, Platform } from 'react-native';
@@ -58,8 +60,9 @@ async function isInstagramInstalled(): Promise<boolean> {
  * Shares to Instagram Stories. An image Story falls back to the OS share sheet
  * (Save Image / Messages / etc.) when Instagram isn't installed or the App ID
  * isn't configured — the card is always shareable somehow, never a dead end.
- * A video Story has no image of its own to fall back with, so it resolves
- * 'not-installed' / 'unavailable' / 'error' and the caller shares the image instead.
+ * Sticker and video Stories have no full image of their own to fall back
+ * with, so they resolve 'not-installed' / 'unavailable' / 'error' and the
+ * caller shares its preview as an image instead.
  */
 export async function shareToInstagramStory(
   input: ShareStoryInput,
@@ -81,7 +84,7 @@ export async function shareToInstagramStory(
     }
   }
 
-  if (input.kind === 'video') return { ok: false, reason: FACEBOOK_APP_ID ? 'not-installed' : 'unavailable' };
+  if (input.kind !== 'image') return { ok: false, reason: FACEBOOK_APP_ID ? 'not-installed' : 'unavailable' };
   return shareViaGenericSheet(input.backgroundImage);
 }
 

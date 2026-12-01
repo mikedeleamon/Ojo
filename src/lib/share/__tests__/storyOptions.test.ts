@@ -29,6 +29,21 @@ describe('buildStoryOptions', () => {
     expect(options).not.toHaveProperty('backgroundImage');
   });
 
+  it('maps a sticker Story to stickerImage + colors alone, so Instagram draws the gradient behind it', () => {
+    const options = buildStoryOptions(
+      { kind: 'sticker', stickerImage: PNG, backgroundTopColor: '#0C4A6E', backgroundBottomColor: '#0F172A' },
+      APP_ID,
+    );
+    expect(options).toEqual({
+      appId: APP_ID,
+      stickerImage: PNG,
+      backgroundTopColor: '#0C4A6E',
+      backgroundBottomColor: '#0F172A',
+    });
+    expect(options).not.toHaveProperty('backgroundImage');
+    expect(options).not.toHaveProperty('backgroundVideo');
+  });
+
   it('refuses a video that is not a file:// URI', () => {
     for (const backgroundVideo of [
       'https://pub.example.r2.dev/library/v1/loops/rain.8b21d0aa.mp4',
@@ -39,11 +54,13 @@ describe('buildStoryOptions', () => {
     }
   });
 
-  it('keeps the attribution link in both modes and drops an empty one', () => {
+  it('keeps the attribution link in every mode and drops an empty one', () => {
     const link = 'https://ojo.example/s/weather';
     expect(buildStoryOptions({ kind: 'image', backgroundImage: PNG, attributionURL: link }, APP_ID))
       .toHaveProperty('attributionURL', link);
     expect(buildStoryOptions({ kind: 'video', backgroundVideo: VIDEO, stickerImage: PNG, attributionURL: link }, APP_ID))
+      .toHaveProperty('attributionURL', link);
+    expect(buildStoryOptions({ kind: 'sticker', stickerImage: PNG, attributionURL: link }, APP_ID))
       .toHaveProperty('attributionURL', link);
     expect(buildStoryOptions({ kind: 'image', backgroundImage: PNG, attributionURL: null }, APP_ID))
       .not.toHaveProperty('attributionURL');

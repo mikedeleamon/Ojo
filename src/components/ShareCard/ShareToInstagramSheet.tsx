@@ -10,17 +10,25 @@
  * sheet (Save Image / Messages / …), which is also the automatic fallback when
  * Instagram or the Facebook App ID isn't configured.
  *
+ * Sticker mode: when the caller passes a `renderSticker` and Instagram can take
+ * the share, the card goes to Instagram as a sticker, not a flat background,
+ * so people can move, resize and rotate it, and add their own photo behind it.
+ * They pick its look here: 'Card' (the navy panel) or 'Clear' (no panel, the
+ * text and cut-out pieces floating). The choice is remembered. Instagram draws
+ * a gradient of the two background colors behind it, and the preview shows
+ * that same gradient; "Save or share elsewhere" exports exactly the preview.
+ *
  * Video mode (docs/prerendered-visuals-plan.md, Phase 1): when the caller
- * passes a `look` and a `renderSticker`, and that look's loop is cached or
- * downloads within VIDEO_WAIT_MS, the Story becomes the loop with the card as a
- * sticker on top. The preview is the loop's poster frame with the sticker over
+ * also passes a `look`, and that look's loop is cached or downloads within
+ * VIDEO_WAIT_MS, the loop replaces the gradient behind the sticker. The preview is the loop's poster frame with the sticker over
  * it — a still, so the sheet needs no video player — and "Save or share
- * elsewhere" exports exactly that preview as a PNG. Anything short of that is
- * today's poster flow, unchanged.
+ * elsewhere" exports exactly that preview as a PNG. Without a sticker (no
+ * renderSticker, or no Instagram) it's the poster flow: the whole 9:16 card.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, Modal, Platform, StyleSheet, View as RNView, type LayoutChangeEvent } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { View, Text, Pressable } from '../primitives';
 import { EXPORT_SCALE, useShareCapture } from '../../hooks/useShareCapture';
 import {
@@ -33,7 +41,11 @@ import { hapticSuccess } from '../../lib/haptics';
 import { ensureLocal } from '../../lib/visualLibrary/cache';
 import { loopFor } from '../../lib/visualLibrary/manifest';
 import type { LoopKey } from '../../lib/visualLibrary/looks';
+import { storyColorsFor } from '../../lib/share/storyColors';
+import { storage } from '../../lib/storage';
 import styles from './ShareToInstagramSheet.styles';
+import type { StickerVariant } from './ShareCardFrame.styles';
+import { SharePendingContext } from './sharePending';
 import type { ViewRef } from '../../types/nativeRefs';
 import { usePaneOverlay } from '../../hooks/usePaneOverlay';
 
@@ -43,13 +55,22 @@ interface ShareToInstagramSheetProps {
   /** The card template to render + capture, given the ref it must forward. */
   renderCard: (ref: React.RefObject<ViewRef | null>) => React.ReactNode;
   attributionURL?: string | null;
+  /** The gradient Instagram draws behind a sticker. Defaults to the look's own colors. */
   backgroundTopColor?: string;
   backgroundBottomColor?: string;
-  /** The weather look (or 'recap') behind this card. With renderSticker, enables video mode. */
+  /** The weather look (or 'recap') behind this card: its loop for video mode, its colors for the gradient. */
   look?: LoopKey;
-  /** The same card as a sticker (variant='sticker'), given the ref it must forward. */
-  renderSticker?: (ref: React.RefObject<ViewRef | null>) => React.ReactNode;
+  /** The same card as a sticker in the chosen look, given the ref it must forward. Enables sticker mode. */
+  renderSticker?: (ref: React.RefObject<ViewRef | null>, variant: StickerVariant) => React.ReactNode;
 }
+
+/** Remembers whether people last shared the Card or the Clear sticker. */
+const STICKER_STYLE_KEY = 'ojo.share.stickerStyle';
+
+const STICKER_STYLES: readonly { variant: StickerVariant; label: string }[] = [
+  { variant: 'sticker', label: 'Card' },
+  { variant: 'clear', label: 'Clear' },
+];
 
 /**
  * How long the sheet waits for a loop before settling on the poster. A cached
@@ -83,7 +104,37 @@ const ShareToInstagramSheet = ({
   const [error, setError] = useState<string | null>(null);
   const igAvailable = isInstagramShareAvailable();
 
-  const videoEligible = VIDEO_PLATFORM_OK && igAvailable && !!look && !!renderSticker;
+  const stickerMode = igAvailable && !!renderSticker;
+  const [stickerVariant, setStickerVariant] = useState<StickerVariant>('sticker');
+  const lookColors = storyColorsFor(look);
+  const topColor = backgroundTopColor ?? lookColors.top;
+  const bottomColor = backgroundBottomColor ?? lookColors.bottom;
+
+  useEffect(() => {
+    storage.getItem(STICKER_STYLE_KEY).then((saved) => {
+      if (saved === 'sticker' || saved === 'clear') setStickerVariant(saved);
+    }).catch(() => {});
+  }, []);
+
+  const chooseStickerVariant = (variant: StickerVariant) => {
+    setStickerVariant(variant);
+    storage.setItem(STICKER_STYLE_KEY, variant).catch(() => {});
+  };
+
+  // Cards that aren't ready to capture yet (a clear sticker cutting out its
+  // pieces) report here; the share buttons wait for them.
+  const [pendingKeys, setPendingKeys] = useState<ReadonlySet<string>>(() => new Set());
+  const reportPending = useCallback((key: string, pending: boolean) => {
+    setPendingKeys((prev) => {
+      if (prev.has(key) === pending) return prev;
+      const next = new Set(prev);
+      if (pending) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+  }, []);
+
+  const videoEligible = VIDEO_PLATFORM_OK && stickerMode && !!look;
   const [videoStory, setVideoStory] = useState<VideoStory | null>(null);
   const [resolving, setResolving] = useState(false);
   const [posterLoaded, setPosterLoaded] = useState(false);
@@ -113,7 +164,8 @@ const ShareToInstagramSheet = ({
     };
   }, [visible, videoEligible, look]);
 
-  const busy = capturing || sticker.capturing || resolving || (!!videoStory && !posterLoaded);
+  const busy = capturing || sticker.capturing || resolving || (!!videoStory && !posterLoaded)
+    || pendingKeys.size > 0;
 
   const onStickerLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
@@ -133,16 +185,14 @@ const ShareToInstagramSheet = ({
   const handleShare = async () => {
     setError(null);
     try {
-      if (videoStory && stickerSize.current) {
+      if (stickerMode && stickerSize.current) {
         const stickerImage = await sticker.capture(stickerSize.current);
-        const result = await shareToInstagramStory({
-          kind: 'video',
-          backgroundVideo: videoStory.video,
-          stickerImage,
-          attributionURL,
-          backgroundTopColor,
-          backgroundBottomColor,
-        });
+        const common = { stickerImage, attributionURL, backgroundTopColor: topColor, backgroundBottomColor: bottomColor };
+        const result = await shareToInstagramStory(
+          videoStory
+            ? { kind: 'video', backgroundVideo: videoStory.video, ...common }
+            : { kind: 'sticker', ...common },
+        );
         // Instagram gone since the sheet opened: share the preview as an image instead.
         if (!result.ok && (result.reason === 'not-installed' || result.reason === 'unavailable')) {
           settle(await shareImageElsewhere(await capture()));
@@ -156,8 +206,8 @@ const ShareToInstagramSheet = ({
         kind: 'image',
         backgroundImage: image,
         attributionURL,
-        backgroundTopColor,
-        backgroundBottomColor,
+        backgroundTopColor: topColor,
+        backgroundBottomColor: bottomColor,
       }));
     } catch {
       setError("Couldn't capture the card — try again.");
@@ -167,7 +217,7 @@ const ShareToInstagramSheet = ({
   const handleShareElsewhere = async () => {
     setError(null);
     try {
-      // In video mode `ref` is on the preview (poster + sticker), so the PNG matches it.
+      // With a sticker `ref` is on the whole preview (background + sticker), so the PNG matches it.
       settle(await shareImageElsewhere(await capture()));
     } catch {
       setError("Couldn't capture the card — try again.");
@@ -186,21 +236,50 @@ const ShareToInstagramSheet = ({
         {/* Grabber + scaled preview of the story card */}
         <View style={styles.grabber} />
         <View style={styles.previewWrap} pointerEvents='none'>
-          <View style={styles.previewInner}>
-            {videoStory && renderSticker ? (
-              <RNView ref={ref} style={styles.videoPreview} collapsable={false}>
-                <Image
-                  source={{ uri: videoStory.poster }}
-                  style={StyleSheet.absoluteFill}
-                  onLoad={() => setPosterLoaded(true)}
-                />
-                <RNView onLayout={onStickerLayout}>{renderSticker(sticker.ref)}</RNView>
-              </RNView>
-            ) : (
-              renderCard(ref)
-            )}
-          </View>
+          <SharePendingContext.Provider value={reportPending}>
+            <View style={styles.previewInner}>
+              {stickerMode && renderSticker ? (
+                <RNView ref={ref} style={styles.videoPreview} collapsable={false}>
+                  {videoStory ? (
+                    <Image
+                      source={{ uri: videoStory.poster }}
+                      style={StyleSheet.absoluteFill}
+                      onLoad={() => setPosterLoaded(true)}
+                    />
+                  ) : (
+                    <LinearGradient colors={[topColor, bottomColor]} style={StyleSheet.absoluteFill} />
+                  )}
+                  <RNView onLayout={onStickerLayout}>{renderSticker(sticker.ref, stickerVariant)}</RNView>
+                </RNView>
+              ) : (
+                renderCard(ref)
+              )}
+            </View>
+          </SharePendingContext.Provider>
         </View>
+
+        {stickerMode && (
+          <View style={styles.styleRow}>
+            <View style={styles.styleToggle} accessibilityRole='radiogroup' accessibilityLabel='Sticker style'>
+              {STICKER_STYLES.map(({ variant, label }) => {
+                const on = variant === stickerVariant;
+                return (
+                  <Pressable
+                    key={variant}
+                    style={[styles.styleOption, on && styles.styleOptionOn]}
+                    onPress={() => chooseStickerVariant(variant)}
+                    accessibilityRole='radio'
+                    accessibilityLabel={label}
+                    accessibilityState={{ selected: on }}
+                  >
+                    <Text style={[styles.styleOptionText, on && styles.styleOptionTextOn]}>{label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Text style={styles.styleHint}>Move and resize it in Instagram</Text>
+          </View>
+        )}
 
         <View style={styles.actions}>
           <Pressable

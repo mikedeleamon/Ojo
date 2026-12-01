@@ -17,14 +17,36 @@ export const CARD_HEIGHT = (CARD_WIDTH * 16) / 9;
  */
 export const STICKER_WIDTH = 300;
 const STICKER_PAD = 22;
+const STICKER_BORDER = 1;
+/** Just enough room around a clear sticker that its shadows aren't clipped by the capture. */
+const CLEAR_PAD = 12;
 const POSTER_PAD = 24;
 
 /** Width the card's content gets inside the frame, e.g. for sizing photo tiles. */
 export const contentWidth = (variant: ShareCardVariant): number =>
-  variant === 'sticker' ? STICKER_WIDTH - STICKER_PAD * 2 : CARD_WIDTH - POSTER_PAD * 2;
+  variant === 'sticker' ? STICKER_WIDTH - (STICKER_PAD + STICKER_BORDER) * 2
+    : variant === 'clear' ? STICKER_WIDTH - CLEAR_PAD * 2
+      : CARD_WIDTH - POSTER_PAD * 2;
 
-/** 'poster': the whole 9:16 story. 'sticker': a rounded card over a video loop. */
-export type ShareCardVariant = 'poster' | 'sticker';
+/**
+ * 'poster': the whole 9:16 story. 'sticker': the card on a rounded navy panel,
+ * laid over the story as a movable sticker. 'clear': the same sticker with no
+ * panel, its text and pieces floating on whatever is behind it.
+ */
+export type ShareCardVariant = 'poster' | 'sticker' | 'clear';
+
+/** The two sticker looks people pick between in the share sheet. */
+export type StickerVariant = Exclude<ShareCardVariant, 'poster'>;
+
+/**
+ * The soft shadow every piece of clear-sticker text carries, so white text
+ * still reads when the story behind it is a pale sky or a busy photo.
+ */
+export const CLEAR_TEXT_SHADOW = {
+  textShadowColor: 'rgba(0,0,0,0.55)',
+  textShadowOffset: { width: 0, height: 1 },
+  textShadowRadius: 6,
+} as const;
 
 /** The brand mark stickers carry, as the raster the app ships (app/_layout uses it too). */
 export const STICKER_LOGO = require('../../../assets/images/logos/ojoLogo.png');
@@ -69,11 +91,28 @@ export default StyleSheet.create({
     borderRadius: 28,
     overflow: 'hidden',
     backgroundColor: 'rgba(15,23,42,0.86)',
-    borderWidth: 1,
+    borderWidth: STICKER_BORDER,
     borderColor: 'rgba(255,255,255,0.14)',
   },
   stickerFooter: {
     marginTop: 18,
+  },
+  // No fill at all: Instagram keeps every transparent pixel, so the text and
+  // pieces sit straight on the story.
+  clear: {
+    width: STICKER_WIDTH,
+    padding: CLEAR_PAD,
+  },
+  clearFooter: {
+    marginTop: 14,
+  },
+  // Shadow for non-text marks (the logo, cut-out pieces) on a clear sticker;
+  // iOS draws it from the image's own alpha, so it hugs the shape.
+  clearMarkShadow: {
+    shadowColor: '#000',
+    shadowOpacity: 0.4,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 1 },
   },
   stickerLogo: {
     width: 28,

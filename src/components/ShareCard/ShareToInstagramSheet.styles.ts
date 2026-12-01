@@ -41,7 +41,7 @@ export default StyleSheet.create({
     height: SCALED_H,
     borderRadius: 18,
     overflow: 'hidden',
-    marginBottom: 22,
+    marginBottom: 18,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.10)',
   },
@@ -54,6 +54,42 @@ export default StyleSheet.create({
     height: CARD_HEIGHT,
     transform: [{ scale: PREVIEW_SCALE }],
     transformOrigin: 'top left',
+  },
+
+  // Card / Clear choice under a sticker preview.
+  styleRow: {
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 18,
+  },
+  styleToggle: {
+    flexDirection: 'row',
+    padding: 3,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.12)',
+  },
+  styleOption: {
+    paddingHorizontal: 22,
+    paddingVertical: 7,
+    borderRadius: 999,
+  },
+  styleOptionOn: {
+    backgroundColor: 'rgba(255,255,255,0.92)',
+  },
+  styleOptionText: {
+    fontFamily: fonts.bodyMedium,
+    fontSize: fontSizes.sm,
+    color: 'rgba(255,255,255,0.75)',
+  },
+  styleOptionTextOn: {
+    color: '#0C1422',
+  },
+  styleHint: {
+    fontFamily: fonts.body,
+    fontSize: fontSizes.xs,
+    color: 'rgba(255,255,255,0.55)',
   },
 
   actions: {
@@ -101,8 +137,8 @@ export default StyleSheet.create({
     textAlign: 'center',
     paddingHorizontal: 24,
   },
-  // Video-mode preview: the loop's poster frame filling the 9:16 story, the
-  // sticker centered on it. Same box as a poster card, so it scales and
+  // Sticker preview: Instagram's gradient (or the loop's poster frame in video
+  // mode) filling the 9:16 story, the sticker centered on it. Same box as a poster card, so it scales and
   // captures the same way.
   videoPreview: {
     width: CARD_WIDTH,

@@ -5,7 +5,8 @@
  * Instagram's own chrome (profile chip / reply bar), and stamps the Ojo
  * footer, so "what a shared Ojo card looks like" only has one definition.
  * The 'sticker' variant is the same card as a rounded sticker, laid over a
- * video loop in a video Story (ShareToInstagramSheet).
+ * video loop or Instagram's own gradient (ShareToInstagramSheet); 'clear' is
+ * that sticker with no panel, for laying over a photo the way activity apps do.
  *
  * Deliberately ignores the user's in-app light/dark theme — a shared card is
  * public-facing brand surface, not a personal settings reflection, so it
@@ -17,33 +18,37 @@ import { Image } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { View, Text } from '../primitives';
 import OjoLogo from '../OjoLogo';
-import styles, { STICKER_LOGO, type ShareCardVariant } from './ShareCardFrame.styles';
+import styles, { CLEAR_TEXT_SHADOW, STICKER_LOGO, type ShareCardVariant } from './ShareCardFrame.styles';
 import type { ViewRef } from '../../types/nativeRefs';
 
 interface ShareCardFrameProps {
   /** Top→bottom gradient stops. Defaults to Ojo's standard dark brand gradient. */
   gradientColors?: readonly [string, string, ...string[]];
-  /** 'sticker' drops the 9:16 size and gradient: the Story's video loop is the background. */
+  /** 'sticker' and 'clear' drop the 9:16 size and gradient: Instagram draws the background. */
   variant?: ShareCardVariant;
   children: React.ReactNode;
 }
 
 const BRAND_GRADIENT = ['#0F172A', '#1E293B', '#0F172A'] as const;
 
-const Footer = ({ style, sticker }: { style?: object; sticker?: boolean }) => (
+const Footer = ({ style, variant }: { style?: object; variant: ShareCardVariant }) => (
   <View style={[styles.footer, style]}>
-    <Text style={styles.footerText}>Styled by</Text>
-    {sticker
-      ? <Image source={STICKER_LOGO} style={styles.stickerLogo} accessibilityLabel='Ojo' />
-      : <OjoLogo size={24} />}
+    <Text style={[styles.footerText, variant === 'clear' && CLEAR_TEXT_SHADOW]}>Styled by</Text>
+    {variant === 'poster'
+      ? <OjoLogo size={24} />
+      : (
+        <View style={variant === 'clear' ? styles.clearMarkShadow : undefined}>
+          <Image source={STICKER_LOGO} style={styles.stickerLogo} accessibilityLabel='Ojo' />
+        </View>
+      )}
   </View>
 );
 
 const ShareCardFrame = forwardRef<ViewRef, ShareCardFrameProps>(
-  ({ gradientColors, variant = 'poster', children }, ref) => variant === 'sticker' ? (
-    <View ref={ref} style={styles.sticker} collapsable={false}>
+  ({ gradientColors, variant = 'poster', children }, ref) => variant !== 'poster' ? (
+    <View ref={ref} style={variant === 'clear' ? styles.clear : styles.sticker} collapsable={false}>
       {children}
-      <Footer style={styles.stickerFooter} sticker />
+      <Footer style={variant === 'clear' ? styles.clearFooter : styles.stickerFooter} variant={variant} />
     </View>
   ) : (
     <View ref={ref} style={styles.frame} collapsable={false}>
@@ -53,7 +58,7 @@ const ShareCardFrame = forwardRef<ViewRef, ShareCardFrameProps>(
       />
       <View style={styles.safeArea}>
         <View style={styles.content}>{children}</View>
-        <Footer />
+        <Footer variant='poster' />
       </View>
     </View>
   ),
