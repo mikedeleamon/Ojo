@@ -12,9 +12,11 @@
  * useShareCapture at a fixed 1080×1920, so the exported PNG matches this
  * preview 1:1. Deliberately theme-independent — a shared card is brand surface.
  *
- * The 'sticker' variant is a compact version for a video Story, laid over the
- * recap loop (the same gradient cycle, pre-rendered): no background of its
- * own, just the week, the count, the color bar and the stats on a rounded card.
+ * The 'sticker' variant is a compact version laid over the recap loop (the
+ * same gradient cycle, pre-rendered) or Instagram's gradient: no background of
+ * its own, just the week, the count, the color bar and the stats on a rounded
+ * card. 'clear' is the same sticker with no card behind it, every line
+ * carrying a soft shadow so it reads over a photo.
  */
 
 import { forwardRef } from 'react';
@@ -32,7 +34,14 @@ import {
 } from '../../lib/recapVisuals';
 import OjoLogo from '../OjoLogo';
 import RecapColorBar from '../recap/RecapColorBar';
-import { CARD_WIDTH, CARD_HEIGHT, STICKER_LOGO, STICKER_WIDTH, type ShareCardVariant } from './ShareCardFrame.styles';
+import frameStyles, {
+  CARD_WIDTH,
+  CARD_HEIGHT,
+  CLEAR_TEXT_SHADOW,
+  STICKER_LOGO,
+  STICKER_WIDTH,
+  type ShareCardVariant,
+} from './ShareCardFrame.styles';
 import { fonts } from '../../theme/tokens';
 import type { ViewRef } from '../../types/nativeRefs';
 
@@ -41,7 +50,7 @@ interface RecapShareCardProps {
   meta: RecapWeekMeta;
   /** The gradient showing on the page at share time; falls back to the brand. */
   gradientColors?: RecapGradient;
-  /** 'sticker' for a video Story over the recap loop. */
+  /** 'sticker' or 'clear' for a sticker Story. */
   variant?: ShareCardVariant;
 }
 
@@ -71,40 +80,50 @@ const RecapShareCard = forwardRef<ViewRef, RecapShareCardProps>(
   ({ cards, meta, gradientColors = RECAP_BRAND_GRADIENT, variant = 'poster' }, ref) => {
   const opener = cards.find(c => c.section === 'opener');
   const stats = pickStats(cards, meta);
+  const clear = variant === 'clear';
+  const shadow = clear ? CLEAR_TEXT_SHADOW : null;
+  // The muted grey vanishes on a photo; a clear sticker lifts it to near-white.
+  const muted = clear ? { color: 'rgba(242,240,234,0.9)' } : null;
 
   const statRow = (
     <View style={styles.statRow}>
       {stats.map((s, i) => (
         <View key={i} style={styles.statCol}>
-          <Text style={[styles.statValue, { color: s.color }]} numberOfLines={1} allowFontScaling={false}>
+          <Text style={[styles.statValue, { color: s.color }, shadow]} numberOfLines={1} allowFontScaling={false}>
             {s.value}
           </Text>
-          <Text style={styles.statLabel} numberOfLines={1}>{s.label}</Text>
+          <Text style={[styles.statLabel, muted, shadow]} numberOfLines={1}>{s.label}</Text>
         </View>
       ))}
     </View>
   );
   const footer = (
     <View style={styles.footer}>
-      <Text style={styles.footerText}>STYLED BY</Text>
-      {variant === 'sticker'
-        ? <Image source={STICKER_LOGO} style={{ width: 26, height: 26 }} accessibilityLabel='Ojo' />
-        : <OjoLogo size={22} />}
+      <Text style={[styles.footerText, shadow]}>STYLED BY</Text>
+      {variant === 'poster'
+        ? <OjoLogo size={22} />
+        : (
+          <View style={clear ? frameStyles.clearMarkShadow : undefined}>
+            <Image source={STICKER_LOGO} style={{ width: 26, height: 26 }} accessibilityLabel='Ojo' />
+          </View>
+        )}
     </View>
   );
 
-  if (variant === 'sticker') {
+  if (variant !== 'poster') {
     return (
-      <View ref={ref} style={styles.sticker} collapsable={false}>
+      <View ref={ref} style={clear ? styles.clear : styles.sticker} collapsable={false}>
         <View style={styles.topRow}>
-          <Image source={STICKER_LOGO} style={{ width: 34, height: 34 }} accessibilityLabel='Ojo' />
-          <Text style={styles.weekStamp}>{meta.weekLabel}</Text>
+          <View style={clear ? frameStyles.clearMarkShadow : undefined}>
+            <Image source={STICKER_LOGO} style={{ width: 34, height: 34 }} accessibilityLabel='Ojo' />
+          </View>
+          <Text style={[styles.weekStamp, muted, shadow]}>{meta.weekLabel}</Text>
         </View>
-        <Text style={[styles.eyebrow, styles.stickerEyebrow]}>THE WEEK IN WEAR</Text>
-        <Text style={[styles.heroNumber, styles.stickerHero]} numberOfLines={1} allowFontScaling={false}>
+        <Text style={[styles.eyebrow, styles.stickerEyebrow, shadow]}>THE WEEK IN WEAR</Text>
+        <Text style={[styles.heroNumber, styles.stickerHero, shadow]} numberOfLines={1} allowFontScaling={false}>
           {meta.outfitsThisWeek}
         </Text>
-        <Text style={[styles.tagline, styles.stickerTagline]}>{opener?.headline ?? 'Your week, worn well.'}</Text>
+        <Text style={[styles.tagline, styles.stickerTagline, shadow]}>{opener?.headline ?? 'Your week, worn well.'}</Text>
         <RecapColorBar palette={meta.palette} height={20} showLegend={false} style={styles.stickerBar} />
         {statRow}
         {footer}
@@ -210,6 +229,11 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(8,11,20,0.88)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.12)',
+  },
+  // Clear: no card at all; the padding only keeps the shadows inside the capture.
+  clear: {
+    width: STICKER_WIDTH,
+    padding: 12,
   },
   stickerEyebrow: { marginTop: 18 },
   stickerHero: { fontSize: 84, lineHeight: 96, letterSpacing: -3, marginTop: 0, marginBottom: -6 },

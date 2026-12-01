@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useState } from 'react';
+import { forwardRef } from 'react';
 import { Image, StyleSheet } from 'react-native';
 import { View, Text } from '../primitives';
 import { OutfitSlot } from '../../lib/outfit/types';
@@ -8,8 +8,7 @@ import WeatherIconDisplay from '../WeatherIconDisplay/WeatherIconDisplay';
 import ShareCardFrame from './ShareCardFrame';
 import frameStyles, { CLEAR_TEXT_SHADOW, contentWidth, type ShareCardVariant } from './ShareCardFrame.styles';
 import cs from './shareCardCommon.styles';
-import { useSharePending } from './sharePending';
-import { garmentCutout } from '../../lib/share/garmentCutouts';
+import ClearPieceRow from './ClearPieceRow';
 import { fonts, fontSizes } from '../../theme/tokens';
 import type { ViewRef } from '../../types/nativeRefs';
 import { degreesIn, type TempScale } from '../../lib/units';
@@ -62,19 +61,6 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.sm,
     color: '#FFFFFF',
   },
-  clearPieces: {
-    flexDirection: 'row',
-    gap: GRID_GAP,
-    marginTop: 14,
-  },
-  clearPiece: {
-    flex: 1,
-    height: 104,
-  },
-  clearPieceImage: {
-    width: '100%',
-    height: '100%',
-  },
   clearScore: {
     fontFamily: fonts.bodySemiBold,
     fontSize: fontSizes.sm,
@@ -83,36 +69,10 @@ const styles = StyleSheet.create({
   },
 });
 
-/**
- * The cut-out of each photo for a clear sticker: undefined while cutting,
- * then the cut-outs, or null when any piece couldn't be cut out (the card
- * falls back to photo tiles for all of them, so the row stays consistent).
- */
-function useCutouts(urls: string[], enabled: boolean): string[] | null | undefined {
-  const key = urls.join('|');
-  const [result, setResult] = useState<{ key: string; cutouts: string[] | null } | null>(null);
-  useEffect(() => {
-    if (!enabled) return;
-    let cancelled = false;
-    Promise.all(urls.map(garmentCutout)).then((cut) => {
-      if (cancelled) return;
-      setResult({ key, cutouts: cut.every((c): c is string => !!c) ? cut : null });
-    });
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` is urls' identity
-  }, [key, enabled]);
-  if (!enabled) return null;
-  return result?.key === key ? result.cutouts : undefined;
-}
-
 const TodayOutfitShareCard = forwardRef<ViewRef, TodayOutfitShareCardProps>(
   ({ slots, score, isPersonalized, weather, tempScale, variant = 'poster' }, ref) => {
     const photos = slots.slice(0, 4);
     const clear = variant === 'clear';
-    const cutouts = useCutouts(photos.map((s) => s.article.imageUrl ?? ''), clear);
-    useSharePending(clear && cutouts === undefined);
     const { width, height } = tileSize(photos.length, variant);
     const temp = degreesIn(weather.Temperature.Imperial.Value, tempScale);
     // The phone's own locale, not a fixed US format.
@@ -162,15 +122,7 @@ const TodayOutfitShareCard = forwardRef<ViewRef, TodayOutfitShareCardProps>(
             </View>
           </View>
 
-          {cutouts ? (
-            <View style={styles.clearPieces}>
-              {cutouts.map((uri, i) => (
-                <View key={photos[i]?.article._id ?? i} style={[styles.clearPiece, frameStyles.clearMarkShadow]}>
-                  <Image source={{ uri }} style={styles.clearPieceImage} resizeMode='contain' />
-                </View>
-              ))}
-            </View>
-          ) : tiles}
+          <ClearPieceRow slots={slots} />
 
           <Text style={[styles.clearScore, { color: scoreColor(score) }, CLEAR_TEXT_SHADOW]}>{scoreLabel}</Text>
         </ShareCardFrame>

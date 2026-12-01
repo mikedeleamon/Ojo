@@ -36,6 +36,7 @@ import { getGapSuggestions, GapType } from '../../lib/wardrobeGaps';
 import { buildRecap, isoWeekKey, RecapCard, RecapWeekMeta, RecapSection } from '../../lib/recapEngine';
 import { loadShownBeforeWeek, recordShownTemplates } from '../../lib/recapStorage';
 import { recapShareLink } from '../../lib/share/deepLinks';
+import { recapStoryColors } from '../../lib/share/storyColors';
 import { DEMO_RECAP } from './recapDemo';
 import { useFoldColumns } from '../../hooks/useFoldColumns';
 import { useSideRail } from '../../hooks/useSideRail';
@@ -233,6 +234,8 @@ export default function RecapPage() {
   const isDemo = __DEV__ && params.demo === '1';
   const { closets, loading: closetsLoading } = useClosets();
   const gradient = useRecapGradientCycle();
+  // The colors Instagram blends behind a recap sticker: the screen's current gradient under its scrim.
+  const recapColors = recapStoryColors(gradient.currentColors);
   const columns = useFoldColumns(18, { railPadded: true });
   const { twoPane } = columns;
 
@@ -401,10 +404,12 @@ export default function RecapPage() {
             gradientColors={gradient.currentColors}
           />
         )}
-        renderSticker={ref => (
-          <RecapShareCard ref={ref} variant='sticker' cards={cards} meta={meta} />
+        renderSticker={(ref, stickerVariant) => (
+          <RecapShareCard ref={ref} variant={stickerVariant} cards={cards} meta={meta} />
         )}
         look='recap'
+        backgroundTopColor={recapColors.top}
+        backgroundBottomColor={recapColors.bottom}
         attributionURL={recapShareLink()}
       />
     </View>

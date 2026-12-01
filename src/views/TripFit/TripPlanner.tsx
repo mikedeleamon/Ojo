@@ -1449,10 +1449,10 @@ export default function TripPlanner({
                             tempScale={tempScaleOf(settings)}
                         />
                     )}
-                    renderSticker={(stickerRef) => (
+                    renderSticker={(stickerRef, stickerVariant) => (
                         <TripFitShareCard
                             ref={stickerRef}
-                            variant='sticker'
+                            variant={stickerVariant}
                             destination={destination}
                             day={plans[shareDayIdx].day}
                             slots={activeOutfit(plans[shareDayIdx]).slots}
