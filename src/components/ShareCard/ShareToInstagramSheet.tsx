@@ -27,9 +27,9 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, Modal, Platform, StyleSheet, View as RNView, type LayoutChangeEvent } from 'react-native';
+import { Image, Platform, StyleSheet, View as RNView, type LayoutChangeEvent } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { View, Text, Pressable } from '../primitives';
+import { View, Text, Pressable, DragDismissSheet } from '../primitives';
 import { EXPORT_SCALE, useShareCapture } from '../../hooks/useShareCapture';
 import {
   shareToInstagramStory,
@@ -225,14 +225,15 @@ const ShareToInstagramSheet = ({
   };
 
   return (
-    <Modal visible={visible} transparent animationType='slide' onRequestClose={onClose}>
-      <Pressable
-        style={styles.backdrop}
-        onPress={onClose}
-        accessibilityRole='button'
-        accessibilityLabel='Dismiss'
-      />
-      <View style={[styles.sheet, overlay]}>
+    // Nothing in this sheet scrolls, so a pull anywhere on it closes it.
+    <DragDismissSheet
+      visible={visible}
+      onClose={onClose}
+      backdropStyle={styles.backdrop}
+      backdropLabel='Dismiss'
+      sheetStyle={[styles.sheet, overlay]}
+      dragAnywhere
+    >
         {/* Grabber + scaled preview of the story card */}
         <View style={styles.grabber} />
         <View style={styles.previewWrap} pointerEvents='none'>
@@ -321,8 +322,7 @@ const ShareToInstagramSheet = ({
 
           {error && <Text style={styles.hint}>{error}</Text>}
         </View>
-      </View>
-    </Modal>
+    </DragDismissSheet>
   );
 };
 

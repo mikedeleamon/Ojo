@@ -4,3 +4,4 @@ export { GlassCard } from './GlassCard';
 export { GlassGroup } from './GlassGroup';
 export { IconButton } from './IconButton';
 export { isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
+export { DragDismissSheet, SheetDragArea } from './DragDismissSheet';

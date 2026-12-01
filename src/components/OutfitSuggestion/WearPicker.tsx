@@ -10,9 +10,9 @@
  */
 
 import { memo, useMemo, useState } from 'react';
-import { Image, Modal, ScrollView, StyleSheet } from 'react-native';
+import { Image, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { View, Text, Pressable } from '../primitives';
+import { View, Text, Pressable, DragDismissSheet, SheetDragArea } from '../primitives';
 import GarmentSilhouette, { hasSilhouette } from '../GarmentSilhouette';
 import { HangerIcon } from '../shared/HangerIcon';
 import { usePaneOverlay } from '../../hooks/usePaneOverlay';
@@ -98,26 +98,30 @@ function WearPicker({
     };
 
     return (
-        <Modal visible={visible} transparent animationType='slide' onRequestClose={onClose}>
-            <Pressable style={styles.backdrop} onPress={onClose} accessibilityRole='button' accessibilityLabel='Close' />
-            <View
-                style={[
-                    styles.sheet,
-                    { backgroundColor: colors.bgDefault, borderColor: colors.glassBorder, paddingBottom: insets.bottom + spacing.sm },
-                    overlay,
-                ]}
-            >
-                <View style={[styles.grabber, { backgroundColor: colors.glassBorder }]} />
-                <Text style={[styles.title, { color: colors.textPrimary }]} accessibilityRole='header'>
-                    What did you wear?
-                </Text>
-                <Text style={[styles.sub, { color: colors.textSecondary }]}>
-                    {filledWith === 'ojo'
-                        ? 'Ojo’s pick is filled in. Tap a piece to change it.'
-                        : filledWith === 'logged'
-                            ? 'What you logged is filled in. Tap a piece to change it.'
-                            : 'Pick what you’re wearing, or snap the pieces Ojo hasn’t seen.'}
-                </Text>
+        <DragDismissSheet
+            visible={visible}
+            onClose={onClose}
+            backdropStyle={styles.backdrop}
+            sheetStyle={[
+                styles.sheet,
+                { backgroundColor: colors.bgDefault, borderColor: colors.glassBorder, paddingBottom: insets.bottom + spacing.sm },
+                overlay,
+            ]}
+        >
+                {/* Pull down from here to close; the list below scrolls. */}
+                <SheetDragArea style={styles.head}>
+                    <View style={[styles.grabber, { backgroundColor: colors.glassBorder }]} />
+                    <Text style={[styles.title, { color: colors.textPrimary }]} accessibilityRole='header'>
+                        What did you wear?
+                    </Text>
+                    <Text style={[styles.sub, { color: colors.textSecondary }]}>
+                        {filledWith === 'ojo'
+                            ? 'Ojo’s pick is filled in. Tap a piece to change it.'
+                            : filledWith === 'logged'
+                                ? 'What you logged is filled in. Tap a piece to change it.'
+                                : 'Pick what you’re wearing, or snap the pieces Ojo hasn’t seen.'}
+                    </Text>
+                </SheetDragArea>
 
                 <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps='handled'>
                     {rows.map((row) => {
@@ -244,8 +248,7 @@ function WearPicker({
                         </Text>
                     </Pressable>
                 </View>
-            </View>
-        </Modal>
+        </DragDismissSheet>
     );
 }
 
@@ -259,6 +262,7 @@ const styles = StyleSheet.create({
         borderWidth: StyleSheet.hairlineWidth,
         paddingTop: spacing.xsPlus, paddingHorizontal: spacing.md, gap: spacing.xs,
     },
+    head: { gap: spacing.xs },
     grabber: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, marginBottom: spacing.xs },
     title: { fontFamily: fonts.display, fontSize: fontSizes.xl },
     sub: { fontFamily: fonts.body, fontSize: fontSizes.sm, marginBottom: spacing.xs },

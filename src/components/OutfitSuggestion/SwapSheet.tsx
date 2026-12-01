@@ -6,8 +6,8 @@
  */
 
 import { memo, useMemo } from 'react';
-import { Image, Modal, ScrollView, StyleSheet } from 'react-native';
-import { View, Text, Pressable } from '../primitives';
+import { Image, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, Pressable, DragDismissSheet, SheetDragArea } from '../primitives';
 import GarmentSilhouette, { hasSilhouette } from '../GarmentSilhouette';
 import { HangerIcon } from '../shared/HangerIcon';
 import { usePaneOverlay } from '../../hooks/usePaneOverlay';
@@ -51,9 +51,14 @@ function SwapSheet({ current, options, onPick, onClose }: Props) {
     const title = useMemo(() => (current ? `Swap the ${current.roleLabel.toLowerCase()}` : ''), [current]);
 
     return (
-        <Modal visible={!!current} transparent animationType='slide' onRequestClose={onClose}>
-            <Pressable style={styles.backdrop} onPress={onClose} accessibilityRole='button' accessibilityLabel='Close' />
-            <View style={[styles.sheet, { backgroundColor: colors.bgDefault, borderColor: colors.glassBorder }, overlay]}>
+        <DragDismissSheet
+            visible={!!current}
+            onClose={onClose}
+            backdropStyle={styles.backdrop}
+            sheetStyle={[styles.sheet, { backgroundColor: colors.bgDefault, borderColor: colors.glassBorder }, overlay]}
+        >
+                {/* Pull down from here to close; the options list scrolls. */}
+                <SheetDragArea style={styles.head}>
                 <View style={[styles.grabber, { backgroundColor: colors.glassBorder }]} />
                 <Text style={[styles.title, { color: colors.textPrimary }]} accessibilityRole='header'>
                     {title}
@@ -70,6 +75,7 @@ function SwapSheet({ current, options, onPick, onClose }: Props) {
                         <Text style={[styles.score, { color: colors.textSecondary }]}>{current.score}</Text>
                     </View>
                 )}
+                </SheetDragArea>
 
                 {options.length === 0 ? (
                     <Text style={[styles.empty, { color: colors.textSecondary }]}>
@@ -120,8 +126,7 @@ function SwapSheet({ current, options, onPick, onClose }: Props) {
                 <Pressable onPress={onClose} style={styles.keep} accessibilityRole='button' accessibilityLabel={`Keep ${currentName}`}>
                     <Text style={[styles.keepText, { color: colors.textSecondary }]}>Keep {currentName}</Text>
                 </Pressable>
-            </View>
-        </Modal>
+        </DragDismissSheet>
     );
 }
 
@@ -143,6 +148,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: spacing.md,
         gap: spacing.sm,
     },
+    head: { gap: spacing.sm },
     grabber: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, marginBottom: spacing.xs },
     title: { fontFamily: fonts.display, fontSize: fontSizes.xl },
     currentRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xs },
