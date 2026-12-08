@@ -37,12 +37,12 @@ export default function TabLayout() {
 
         <NativeTabs.Trigger name="closet">
           <NativeTabs.Trigger.Label>Closet</NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon sf="hanger" />
+          <NativeTabs.Trigger.Icon sf="hanger" drawable="ic_tab_closet" />
         </NativeTabs.Trigger>
 
         <NativeTabs.Trigger name="camera">
           <NativeTabs.Trigger.Label>Add</NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon sf="camera" />
+          <NativeTabs.Trigger.Icon sf="camera" drawable="ic_tab_add" />
         </NativeTabs.Trigger>
 
         <NativeTabs.Trigger name="tripfit">
@@ -52,7 +52,7 @@ export default function TabLayout() {
 
         <NativeTabs.Trigger name="insights">
           <NativeTabs.Trigger.Label>Insights</NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon sf="chart.bar.fill" />
+          <NativeTabs.Trigger.Icon sf="chart.bar.fill" drawable="ic_tab_insights" />
         </NativeTabs.Trigger>
       </NativeTabs>
     </View>
