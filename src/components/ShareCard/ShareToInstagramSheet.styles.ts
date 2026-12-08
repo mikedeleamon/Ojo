@@ -75,6 +75,10 @@ export default StyleSheet.create({
     paddingVertical: 7,
     borderRadius: 999,
   },
+  // Three choices share the row, so each is narrower than Card / Clear.
+  backgroundOption: {
+    paddingHorizontal: 14,
+  },
   styleOptionOn: {
     backgroundColor: 'rgba(255,255,255,0.92)',
   },

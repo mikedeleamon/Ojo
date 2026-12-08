@@ -19,8 +19,15 @@ export type ShareStoryInput =
       backgroundImage: string;
     })
   | (ShareStoryCommon & {
+      kind: 'photo';
+      /** file:// URI (or data URI) of the person's own photo, already cropped to 9:16 (storyBackground.ts). */
+      backgroundImage: string;
+      /** data:image/png;base64,... — the card as a sticker, movable over the photo. */
+      stickerImage: string;
+    })
+  | (ShareStoryCommon & {
       kind: 'video';
-      /** file:// URI of a library loop (visualLibrary/cache ensureLocal). */
+      /** file:// URI of a library loop (visualLibrary/cache ensureLocal) or the person's own clip. */
       backgroundVideo: string;
       /** data:image/png;base64,... — the card as a sticker, transparent outside its corners. */
       stickerImage: string;
@@ -53,6 +60,9 @@ export function buildStoryOptions(
   };
   if (input.kind === 'image') return { ...common, backgroundImage: input.backgroundImage };
   if (input.kind === 'sticker') return { ...common, stickerImage: input.stickerImage };
+  if (input.kind === 'photo') {
+    return { ...common, backgroundImage: input.backgroundImage, stickerImage: input.stickerImage };
+  }
   if (!input.backgroundVideo.startsWith('file://')) return null;
   return { ...common, backgroundVideo: input.backgroundVideo, stickerImage: input.stickerImage };
 }

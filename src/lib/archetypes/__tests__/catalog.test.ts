@@ -44,7 +44,7 @@ describe('archetype catalog', () => {
   it('every garment clothingType is a key in GARMENT_WARMTH_BASE', () => {
     // Accessories are exempt by design: GARMENT_WARMTH_BASE covers body-warmth
     // garments only, and an accessory's warmth never enters an outfit's thermal
-    // alignment — it is scored on its own, where the 0.30 default is inert.
+    // alignment — outfit/accessories.ts scores it against the weather instead.
     for (const a of ARCHETYPE_CATALOG) {
       if (a.isAccessory) continue;
       expect(Object.prototype.hasOwnProperty.call(GARMENT_WARMTH_BASE, a.clothingType))

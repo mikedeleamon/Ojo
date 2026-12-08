@@ -1,4 +1,4 @@
-import { roleOf, zoneOf, articleZoneLabel, buildAccCombos } from '../roles';
+import { roleOf, zoneOf, articleZoneLabel } from '../roles';
 import type { ClothingArticle } from '../../../types';
 
 const a = (clothingType: string, extra: Partial<ClothingArticle> = {}): ClothingArticle => ({
@@ -34,26 +34,5 @@ describe('zoneOf / articleZoneLabel', () => {
   });
   it('articleZoneLabel returns Extra for unknown items', () => {
     expect(articleZoneLabel(a('MysteryItem'))).toBe('Extra');
-  });
-});
-
-describe('buildAccCombos', () => {
-  it('always includes the empty combo', () => {
-    const combos = buildAccCombos([]);
-    expect(combos).toEqual([[]]);
-  });
-
-  it('includes singles and non-competing pairs', () => {
-    const items = [a('Hat'), a('Watch'), a('Cap')]; // Hat+Cap share Head zone
-    const combos = buildAccCombos(items);
-    // empty + 3 singles + Hat/Watch + Watch/Cap (Hat/Cap excluded — same zone)
-    expect(combos).toHaveLength(1 + 3 + 2);
-  });
-
-  it('caps at 4 items', () => {
-    const items = Array.from({ length: 10 }, (_, i) => a(`Watch${i}`));
-    // All share Wrist zone, so no pairs survive — only empty + 4 singles.
-    const combos = buildAccCombos(items);
-    expect(combos).toHaveLength(1 + 4);
   });
 });

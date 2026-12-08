@@ -3,13 +3,25 @@
  * Images are uploaded to Cloudflare R2 via the server.
  */
 
-import { Alert, Linking } from 'react-native';
+import { Alert, Linking, Platform } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import client from '../api/client';
 import { authHeaders } from './auth';
 
 export const MAX_FILE_MB    = 5;
 export const MAX_FILE_BYTES = MAX_FILE_MB * 1024 * 1024;
+
+/**
+ * Photo library access before opening the picker. Android's system photo
+ * picker needs no permission, and the app doesn't declare READ_MEDIA_IMAGES
+ * (Play's photo policy; android/app/src/main/AndroidManifest.xml removes it),
+ * so asking there would only ever come back denied. iOS asks as before.
+ */
+const libraryAccess = async (): Promise<ImagePicker.PermissionStatus> => {
+  if (Platform.OS === 'android') return ImagePicker.PermissionStatus.GRANTED;
+  const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+  return status;
+};
 
 export interface ImageResult {
   uri:      string | null;   // base64 data URI for storage
@@ -54,7 +66,7 @@ export const showAccessDeniedAlert = (source: 'camera' | 'library'): void => {
 export const pickImage = async (opts: { crop?: boolean } = {}): Promise<ImageResult> => {
   const crop = opts.crop ?? true;
   try {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    const status = await libraryAccess();
     if (status !== 'granted') {
       return { uri: null, localUri: null, width: null, height: null, error: 'Photo library access denied.', denied: true };
     }
@@ -120,7 +132,7 @@ export const pickImages = async (
   limit: number,
 ): Promise<{ photos: PickedPhoto[]; denied?: boolean; error?: string }> => {
   try {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    const status = await libraryAccess();
     if (status !== 'granted') return { photos: [], denied: true };
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],

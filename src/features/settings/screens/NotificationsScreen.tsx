@@ -7,6 +7,7 @@ import {
     Alert,
     Linking,
     AppState,
+    Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Slider from '@react-native-community/slider';
@@ -559,7 +560,11 @@ export default function NotificationsScreen() {
                 {/* Location-based alerts only. One button, "Continue", per the
                     pre-permission rule above; declining happens in iOS's own
                     prompt, and after that the button opens Settings. */}
-                {permission === 'granted' &&
+                {/* iOS only: Android builds don't declare background location
+                    (AndroidManifest removes it), so the banner could never
+                    reach "Always" there. */}
+                {Platform.OS === 'ios' &&
+                    permission === 'granted' &&
                     (ns.morningBriefEnabled ||
                         ns.weatherChangeEnabled ||
                         ns.closetGapEnabled ||

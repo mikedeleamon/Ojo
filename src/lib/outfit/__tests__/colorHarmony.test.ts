@@ -6,6 +6,13 @@ describe('pairHarmony', () => {
     expect(pairHarmony('Beige', 'Blue')).toBeCloseTo(0.9);
   });
 
+  it('treats navy as a neutral, not a clash with red, burgundy or green', () => {
+    for (const c of ['Red', 'Burgundy', 'Green', 'Navy', 'Orange']) {
+      expect(pairHarmony('Navy', c)).toBeCloseTo(0.9);
+      expect(pairHarmony(c, 'Navy')).toBeCloseTo(0.9);
+    }
+  });
+
   it('returns max harmony (1.0) for complementary colors', () => {
     // Red (0) ↔ Teal/Cyan (7): distance 5. Use opposite of red on 12-pos wheel: pos 6.
     // Position 0 Red ↔ Position 6 Green = complementary (d=6) → 1.0

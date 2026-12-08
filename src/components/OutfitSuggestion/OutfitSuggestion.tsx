@@ -35,6 +35,16 @@ import { buildWidgetInput, tomorrowDailyFor } from '../../lib/widget/buildInput'
 import { updateWidgetSnapshot } from '../../lib/widget/updateWidgetSnapshot';
 import { isWidgetBridgeAvailable } from '../../lib/widget/native';
 import { buildTomorrowForWidget } from '../../lib/widget/tomorrowOutfit';
+import { useEveningWindow } from '../../hooks/useEveningWindow';
+import {
+    summarizeTonight,
+    tomorrowISO,
+    tomorrowWeatherLine,
+    tonightLine,
+    tripForTomorrow,
+    weekdayFor,
+} from '../../lib/tomorrowOnHome';
+import TomorrowCard from './TomorrowCard';
 import { readWornToday, saveWornToday } from '../../lib/widget/wornToday';
 import { useActiveLocation } from '../../context/ActiveLocationContext';
 import { CURRENT_LOCATION_ID } from '../../lib/savedLocations';
@@ -875,12 +885,17 @@ const OutfitSuggestion = ({ weather, settings, forecasts, daily, city, coords }:
     // it must never run on the synchronous render path — that doubled the JS-
     // thread cost every time weather/closets settled. Computed after interactions
     // (so it can't stall taps/navigation) and skipped entirely when the native
-    // widget bridge isn't present (nothing consumes it then).
+    // widget bridge isn't present and it isn't evening (nothing consumes it
+    // then). From 5 PM Home's own Tomorrow card shows the same pick.
+    //
+    // Built with the Preferences occasion, not today's chip: a "Date" picked
+    // for tonight says nothing about tomorrow.
+    const evening = useEveningWindow();
     const [tomorrowForWidget, setTomorrowForWidget] =
         useState<{ day: DailyForecast; outfit: OutfitResult | null } | null>(null);
 
     useEffect(() => {
-        if (!isWidgetBridgeAvailable()) return;
+        if (!isWidgetBridgeAvailable() && !evening) return;
         const day = tomorrowDailyFor(daily);
         if (!day) { setTomorrowForWidget(null); return; }
         if (!preferred) { setTomorrowForWidget({ day, outfit: null }); return; }
@@ -889,14 +904,53 @@ const OutfitSuggestion = ({ weather, settings, forecasts, daily, city, coords }:
                 buildTomorrowForWidget({
                     daily,
                     articles: preferred.articles,
-                    settings: effectiveSettings,
+                    settings,
                     worn,
                     profile,
                 }),
             );
         });
         return () => task.cancel();
-    }, [daily, preferred, effectiveSettings, worn, profile]);
+    }, [daily, preferred, settings, worn, profile, evening]);
+
+    // ─── Tonight and tomorrow (Home, 5 PM to midnight) ──────────────────────────
+    const isMetric = settings.temperatureScale === 'Metric';
+    const tonightText = useMemo(() => {
+        if (!evening) return null;
+        const t = summarizeTonight(forecasts, isMetric);
+        return t ? tonightLine(t) : null;
+    }, [evening, forecasts, isMetric]);
+    const tomorrowTrip = useMemo(
+        () =>
+            evening
+                ? tripForTomorrow({
+                      activeTrip: tripMode.active ? tripMode.trip : null,
+                      upcoming: tripMode.upcoming,
+                  })
+                : null,
+        [evening, tripMode.active, tripMode.trip, tripMode.upcoming],
+    );
+    const tomorrowCard = useMemo(() => {
+        if (!evening) return null;
+        const iso = tomorrowISO();
+        const pick = tomorrowForWidget?.day.date === iso ? tomorrowForWidget : null;
+        if (!pick && !tomorrowTrip) return null;
+        return (
+            <TomorrowCard
+                tonight={tonightText}
+                dayName={weekdayFor(iso)}
+                weatherLine={pick ? tomorrowWeatherLine(pick.day, isMetric) : ''}
+                headline={pick?.outfit?.headline || undefined}
+                pieces={pick?.outfit?.slots.map((slot) => slot.article)}
+                trip={tomorrowTrip}
+                onOpenTrip={
+                    tomorrowTrip
+                        ? () => nav.push('/(tabs)/tripfit', { planId: tomorrowTrip.plan.id })
+                        : undefined
+                }
+            />
+        );
+    }, [evening, tomorrowForWidget, tomorrowTrip, tonightText, isMetric, nav]);
 
     // ─── Home-screen widget sync ──────────────────────────────────────────────
     // Mirror today's answer — the worn outfit if the user logged one, else the
@@ -1430,6 +1484,7 @@ const OutfitSuggestion = ({ weather, settings, forecasts, daily, city, coords }:
                         }
                     />
                 )}
+                {tomorrowCard}
             </View>
         );
 
@@ -1528,6 +1583,7 @@ const OutfitSuggestion = ({ weather, settings, forecasts, daily, city, coords }:
                         }
                     />
                 )}
+                {tomorrowCard}
                 {wearPicker}
             </View>
         );
@@ -2055,6 +2111,8 @@ const OutfitSuggestion = ({ weather, settings, forecasts, daily, city, coords }:
                     )}
                 </Animated.View>
             </View>
+
+            {tomorrowCard}
 
             {wearPicker}
 

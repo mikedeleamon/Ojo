@@ -6,9 +6,10 @@
  * Architecture:
  *  1. Hard weather filter  — eliminates climatically impossible items
  *  2. Role bucketing       — groups articles into top/bottom/etc., capped for perf
- *  3. Combination generator— enumerates ALL valid cross-role combos
+ *  3. Combination generator— enumerates ALL valid cross-role combos of clothes
  *  4. Multi-factor scorer  — fabric×weather, color harmony, style, simplicity, preference
- *  5. Dedup + rank         — returns top-K unique outfits sorted by score
+ *  5. Dedup + rank         — picks the top-K unique outfits
+ *  6. Accessories          — adds what the weather needs and what suits each outfit
  *
  * Designed so the scoring pipeline can later be swapped for an ML ranker
  * by replacing scoreOutfit() with a model inference call.
@@ -41,7 +42,8 @@ import {
   AQI_HIGH_LABELS,
   POLLEN_HIGH_LABELS,
 } from './outfit/weatherBuckets';
-import { roleOf, articleZoneLabel, buildAccCombos, zoneOf } from './outfit/roles';
+import { roleOf, articleZoneLabel, zoneOf } from './outfit/roles';
+import { accessoryNeeds, accessoryWeatherFit, pickAccessories, type AccessoryWeather } from './outfit/accessories';
 import { COLOR_NEUTRALS, NEUTRAL_BASE_COLORS, pairHarmony } from './outfit/colorHarmony';
 import { currentSeason, SEASONAL_COLORS, seasonalBonus, type Season } from './outfit/seasons';
 
@@ -152,6 +154,20 @@ const idealWarmthForFeelsLike = (feelsLikeF: number): number => {
   return 1.00 - ((clamped - 20) / 70) * 0.95;
 };
 
+// How well each fabric takes rain: 0 = absorbs instantly, 1 = fully waterproof.
+const RAIN_RESILIENCE: Record<string, number> = {
+  Synthetic: 0.85,  // shell fabrics, nylon — designed for water
+  Polyester: 0.70,  // water-resistant, dries fast
+  Leather:   0.55,  // water-resistant but can stain/damage over time
+  Denim:     0.40,  // absorbs but doesn't disintegrate
+  Fleece:    0.35,  // absorbs, gets heavy
+  Cotton:    0.25,  // absorbs readily
+  Wool:      0.30,  // absorbs slowly but retains warmth when wet
+  Silk:      0.10,  // ruined by water
+  Linen:     0.15,  // absorbs instantly, wrinkles
+  Other:     0.40,
+};
+
 const fabricScore = (
   a: ClothingArticle,
   bucket: WeatherBucket,
@@ -169,21 +185,7 @@ const fabricScore = (
   let s = base;
 
   // Rain modifier: scaled by precipitation intensity and per-fabric resilience.
-  // Each fabric has a rain resilience score (0–1): 0 = absorbs instantly, 1 = fully waterproof.
-  // The modifier rewards resilient fabrics and penalizes absorbent ones, proportional to intensity.
-  const RAIN_RESILIENCE: Record<string, number> = {
-    Synthetic: 0.85,  // shell fabrics, nylon — designed for water
-    Polyester: 0.70,  // water-resistant, dries fast
-    Leather:   0.55,  // water-resistant but can stain/damage over time
-    Denim:     0.40,  // absorbs but doesn't disintegrate
-    Fleece:    0.35,  // absorbs, gets heavy
-    Cotton:    0.25,  // absorbs readily
-    Wool:      0.30,  // absorbs slowly but retains warmth when wet
-    Silk:      0.10,  // ruined by water
-    Linen:     0.15,  // absorbs instantly, wrinkles
-    Other:     0.40,
-  };
-
+  // Rewards resilient fabrics and penalizes absorbent ones, proportional to intensity.
   const pMul = precipMultiplier(precipIntensity);
   if (pMul > 0) {
     const resilience = RAIN_RESILIENCE[a.fabricType ?? 'Other'] ?? 0.40;
@@ -417,6 +419,90 @@ const outfitPreferenceScore = (slots: OutfitSlot[], profile: UserPreferenceProfi
   return scores.reduce((a, b) => a + b, 0) / scores.length;
 };
 
+// ─── 3f. Accessory scoring ───────────────────────────────────────────────────
+// Accessories never enter the averages above. Each one lifts or lowers the
+// finished outfit by how well it fits: 0.5 changes nothing, and the extremes
+// move the score by ACCESSORY_LIFT / 2 (5 points).
+
+const ACCESSORY_LIFT = 0.10;
+
+/** Worn daily by the people who wear them, so repeating them isn't a repeat. */
+const DAILY_ACCESSORIES = new Set(['Watch', 'Belt', 'Jewelry']);
+
+/** Styles a cap works against. */
+const DRESSY_STYLES = new Set(['Business Casual', 'Formal']);
+
+interface AccessoryContext extends AccessoryWeather {
+  settings:     Settings;
+  recentlyWorn: RecentlyWorn;
+  profile:      UserPreferenceProfile;
+}
+
+/** Like articleStyleScore, except that a style not listing an accessory has no
+ *  opinion on it (0.5): no style lists gloves, and none of them minds gloves. */
+const accessoryStyleScore = (a: ClothingArticle, style: string): number => {
+  const aff = STYLE_AFFINITIES[style];
+  if (!aff || aff.types.includes(a.clothingType)) return articleStyleScore(a, style);
+  if (a.clothingType === 'Cap' && DRESSY_STYLES.has(style)) return 0.10;
+  let s = 0.50;
+  if (articleCategories(a).some(cat => aff.categories.includes(cat))) s += 0.20;
+  if (a.fabricType && aff.fabrics.includes(a.fabricType))             s += 0.10;
+  return s;
+};
+
+/** 0–1 harmony between an accessory and everything else being worn. */
+const accessoryColorScore = (a: ClothingArticle, others: OutfitSlot[]): number => {
+  const otherColors = others.map(s => s.article.color).filter(Boolean) as string[];
+  if (!a.color || otherColors.length === 0) return 0.70;
+  const pairs = otherColors.map(c => pairHarmony(a.color!, c));
+  const avg = pairs.reduce((x, y) => x + y, 0) / pairs.length;
+  const score = avg * 0.70 + Math.min(...pairs) * 0.30;
+  // A new color on top of two accents makes the outfit busy, however well it pairs.
+  const accents = otherColors.filter(c => !NEUTRAL_BASE_COLORS.has(c)).length;
+  const addsAccent = !COLOR_NEUTRALS.has(a.color) && !otherColors.includes(a.color);
+  return addsAccent && accents >= 2 ? score * 0.5 : score;
+};
+
+const accessoryFit = (
+  a:        ClothingArticle,
+  garments: OutfitSlot[],
+  others:   OutfitSlot[],
+  styles:   string[],
+  ctx:      AccessoryContext,
+): number => {
+  const weather = accessoryWeatherFit(a, ctx, a.fabricType ? RAIN_RESILIENCE[a.fabricType] : undefined);
+  const style   = Math.max(...styles.map(s => accessoryStyleScore(a, s)));
+  const color   = accessoryColorScore(a, others);
+  // Relative to the clothes: is this something they wear more or less than the rest?
+  const preference = 0.5 + (articlePreferenceScore(a, ctx.profile) - outfitPreferenceScore(garments, ctx.profile)) * 0.5;
+
+  let fit = weather * 0.40 + style * 0.30 + color * 0.15 + preference * 0.15;
+
+  // The wrong accessory for the occasion counts against it (a belt at the gym).
+  const occasion = ctx.settings.occasion ?? 'everyday';
+  if (occasion !== 'everyday' && OCCASION_FORMALITY[a.clothingType] !== undefined) {
+    fit += Math.min(0, occasionScore([{ role: 'accessory', article: a }], occasion) - 0.60) * 0.8;
+  }
+  if (!DAILY_ACCESSORIES.has(a.clothingType)) fit -= recencyPenaltyForArticle(a._id, ctx.recentlyWorn);
+
+  return Math.max(0, Math.min(1, fit));
+};
+
+/** What a set of accessories adds to (or takes from) an outfit's 0–1 score. */
+const accessoryLift = (
+  garments:    OutfitSlot[],
+  accessories: OutfitSlot[],
+  styles:      string[],
+  ctx:         AccessoryContext,
+): number =>
+  accessories.reduce((sum, slot) => {
+    const others = [...garments, ...accessories.filter(o => o !== slot)];
+    return sum + (accessoryFit(slot.article, garments, others, styles, ctx) - 0.5) * ACCESSORY_LIFT;
+  }, 0);
+
+const stylesOf = (settings: Settings): string[] =>
+  settings.clothingStyles?.length ? settings.clothingStyles : [settings.clothingStyle ?? 'Casual'];
+
 // ─── 4. Outfit composite scorer ───────────────────────────────────────────────
 
 /**
@@ -486,6 +572,7 @@ interface ScoredCombo {
   styleWeight: number;
 }
 
+/** Scores an outfit: the clothes on their own, plus what its accessories add. */
 const scoreCombo = (
   slots:          OutfitSlot[],
   bucket:         WeatherBucket,
@@ -494,21 +581,28 @@ const scoreCombo = (
   humidity:       number,
   windMph:        number,
   isSnowing:      boolean,
+  uvHigh:         boolean,
   settings:       Settings,
   recentlyWorn:   RecentlyWorn,
   profile:        UserPreferenceProfile,
 ): ScoredCombo => {
-  const fabric     = outfitFabricScore(slots, bucket, feelsLikeF, precipIntensity, humidity, settings.humidityPreference, windMph, isSnowing);
-  const color      = outfitColorScore(slots, profile);
-  const style      = Math.max(...(settings.clothingStyles?.length ? settings.clothingStyles : [settings.clothingStyle ?? 'Casual']).map(s => outfitStyleScore(slots, s)));
-  const simplicity = simplicityScore(slots);
-  const preference = outfitPreferenceScore(slots, profile);
-  const occasion   = occasionScore(slots, settings.occasion ?? 'everyday');
+  const accessories = slots.filter(s => s.role === 'accessory');
+  const clothes     = slots.filter(s => s.role !== 'accessory');
+  // Every garment removed by hand: the accessories are all there is to score.
+  const garments    = clothes.length > 0 ? clothes : slots;
+  const styles      = stylesOf(settings);
+
+  const fabric     = outfitFabricScore(garments, bucket, feelsLikeF, precipIntensity, humidity, settings.humidityPreference, windMph, isSnowing);
+  const color      = outfitColorScore(garments, profile);
+  const style      = Math.max(...styles.map(s => outfitStyleScore(garments, s)));
+  const simplicity = simplicityScore(garments);
+  const preference = outfitPreferenceScore(garments, profile);
+  const occasion   = occasionScore(garments, settings.occasion ?? 'everyday');
 
   const weights = getWeights(bucket, profile.totalOutfits);
 
   const recencyPenalty = Math.min(
-    slots.reduce((sum, s) => sum + recencyPenaltyForArticle(s.article._id, recentlyWorn), 0),
+    garments.reduce((sum, s) => sum + recencyPenaltyForArticle(s.article._id, recentlyWorn), 0),
     RECENCY_PENALTY_MAX,
   );
 
@@ -526,7 +620,10 @@ const scoreCombo = (
     simplicity * weights.simplicity +
     preference * weights.preference
     + occasionMod
-    - recencyPenalty;
+    - recencyPenalty
+    + (clothes.length > 0
+        ? accessoryLift(clothes, accessories, styles, { bucket, uvHigh, precipIntensity, settings, recentlyWorn, profile })
+        : 0);
 
   return {
     slots,
@@ -545,7 +642,8 @@ const scoreCombo = (
 };
 
 /** The combo scored for one style instead of the best of the user's styles.
- *  Style is the only term that depends on it, so only that term is swapped. */
+ *  Style is the only term that depends on it, so only that term is swapped.
+ *  For clothes alone: accessories are added afterwards, for that same style. */
 const restyle = (combo: ScoredCombo, styleName: string): ScoredCombo => {
   const style = outfitStyleScore(combo.slots, styleName);
   const raw   = combo.raw + (style - combo.styleRaw) * combo.styleWeight;
@@ -558,6 +656,27 @@ const restyle = (combo: ScoredCombo, styleName: string): ScoredCombo => {
   };
 };
 
+/** The combo finished with the accessories that suit it, in the given styles. */
+const withAccessories = <T extends ScoredCombo>(
+  combo:       T,
+  accessories: ClothingArticle[],
+  styles:      string[],
+  ctx:         AccessoryContext,
+): T => {
+  const toSlots = (picked: ClothingArticle[]): OutfitSlot[] =>
+    picked.map(article => ({ role: 'accessory', article }));
+  const lift = (picked: ClothingArticle[]) => accessoryLift(combo.slots, toSlots(picked), styles, ctx);
+
+  const picked = pickAccessories(accessories, accessoryNeeds(ctx), lift);
+  const raw    = combo.raw + lift(picked);
+  return {
+    ...combo,
+    slots: [...combo.slots, ...toSlots(picked)],
+    score: Math.round(Math.max(0, Math.min(1, raw)) * 100),
+    raw,
+  };
+};
+
 // ─── 5. Combination generator + engine entry point ───────────────────────────
 
 /**
@@ -566,7 +685,7 @@ const restyle = (combo: ScoredCombo, styleName: string): ScoredCombo => {
  * for large wardrobes while ensuring quality candidates are included.
  *
  * This is a *multiplied* dimension — the enumerated cross-product is roughly
- * top×bottom×mid×outer×shoe×accessory, so the cost grows ~polynomially with
+ * top×bottom×mid×outer×shoe, so the cost grows ~polynomially with
  * this cap. 6 keeps the six most weather-appropriate items per role (ample for
  * three diverse suggestions) while cutting the search space ~3× versus 8, which
  * is what pushed generation into multi-second territory on large wardrobes.
@@ -722,7 +841,8 @@ const buildNotes = (
 
   // ── Score-based notes ─────────────────────────────────────────────────
   if (breakdown.color < 55) {
-    const worst = findClashingArticle(slots);
+    // The color score covers the clothes, so the piece to swap is one of them.
+    const worst = findClashingArticle(slots.filter(s => s.role !== 'accessory'));
     if (worst) {
       const name = articleDisplayName(worst.article);
       notes.push(`Color harmony is low (${breakdown.color}/100) — consider swapping the ${name}.`);
@@ -734,7 +854,7 @@ const buildNotes = (
   }
 
   if (breakdown.style < 50) {
-    const styleLabel = (ctx.settings.clothingStyles?.length ? ctx.settings.clothingStyles : [ctx.settings.clothingStyle ?? 'Casual']).join(' / ');
+    const styleLabel = stylesOf(ctx.settings).join(' / ');
     notes.push(`Style alignment is low (${breakdown.style}/100) — some pieces don't fit your ${styleLabel} style.`);
   }
 
@@ -785,7 +905,7 @@ const buildGaps = (ctx: NotesContext): GapType[] => {
 
 /** Bumped whenever scoring weights/logic change meaningfully, so training data
  *  can distinguish which engine produced a logged score. */
-export const ENGINE_VERSION = 2;
+export const ENGINE_VERSION = 3;
 
 interface DerivedWeatherContext {
   feelsLikeF:         number;
@@ -981,7 +1101,7 @@ export const swapAlternatives = (
   const current = slots[index];
 
   const ctx = deriveWeatherContext(weather, settings, forecasts);
-  const { precipIntensity, humidity, windMph, isSnowing, effectiveFeelsLike, bucket } = ctx;
+  const { precipIntensity, humidity, windMph, isSnowing, uvHigh, effectiveFeelsLike, bucket } = ctx;
   const byRole = eligibleByRole(articles, bucket, settings);
   const layeringCtx = buildLayeringContext({ weather, forecasts, settings, dressingTemp: effectiveFeelsLike });
   const notesCtx = buildNotesContext(weather, ctx, settings, layeringCtx, byRole);
@@ -990,7 +1110,7 @@ export const swapAlternatives = (
 
   const resultFor = (candidateSlots: OutfitSlot[]) =>
     toOutfitResult(
-      scoreCombo(candidateSlots, bucket, effectiveFeelsLike, precipIntensity, humidity, windMph, isSnowing, settings, recentlyWorn, profile),
+      scoreCombo(candidateSlots, bucket, effectiveFeelsLike, precipIntensity, humidity, windMph, isSnowing, uvHigh, settings, recentlyWorn, profile),
       bucket, layeringCtx, notesCtx, gaps, isPersonalized,
     );
   const baseline = resultFor(slots).score;
@@ -1057,7 +1177,8 @@ export const generateOutfits = (
   const midLayers   = cap('midLayer');
   const outerwears  = cap('outerwear');
   const footwears   = cap('footwear');
-  const accessories = cap('accessory');
+  // Uncapped: accessories aren't enumerated, only tried on the chosen outfits.
+  const accessories = byRole.get('accessory') ?? [];
 
   const hasCoreTopBottom = tops.length > 0 && bottoms.length > 0;
   const hasFullBody      = fullBodies.length > 0;
@@ -1099,17 +1220,6 @@ export const generateOutfits = (
 
   const shoeOptions: (ClothingArticle | null)[] =
     shoeEnum.length > 0 ? shoeEnum : [null];
-
-  // Accessory combos: up to 2 non-competing accessories (different body zones).
-  // When UV is high, hats and caps float to the front to appear in top combos.
-  const sortedAccessories = uvHigh
-    ? [...accessories].sort((a, b) => {
-        const aHat = (a.clothingType === 'Hat' || a.clothingType === 'Cap') ? -1 : 1;
-        const bHat = (b.clothingType === 'Hat' || b.clothingType === 'Cap') ? -1 : 1;
-        return aHat - bHat;
-      })
-    : accessories;
-  const accCombos = buildAccCombos(sortedAccessories);
 
   // ── Phase 3: Enumerate combinations with two-pass optimization ─────────────
   // When the search space is large (>200 core combos), a cheap fabric-only first
@@ -1162,16 +1272,11 @@ export const generateOutfits = (
     for (const mid of midOptions) {
       for (const outer of outerOptions) {
         for (const shoe of shoeOptions) {
-          for (const accCombo of accCombos) {
-            const slots: OutfitSlot[] = [...core];
-            if (mid)   slots.push({ role: 'midLayer',  article: mid   });
-            if (outer) slots.push({ role: 'outerwear', article: outer });
-            if (shoe)  slots.push({ role: 'footwear',  article: shoe  });
-            for (const acc of accCombo) {
-              slots.push({ role: 'accessory', article: acc });
-            }
-            candidates.push(slots);
-          }
+          const slots: OutfitSlot[] = [...core];
+          if (mid)   slots.push({ role: 'midLayer',  article: mid   });
+          if (outer) slots.push({ role: 'outerwear', article: outer });
+          if (shoe)  slots.push({ role: 'footwear',  article: shoe  });
+          candidates.push(slots);
         }
       }
     }
@@ -1190,7 +1295,7 @@ export const generateOutfits = (
       : candidates;
 
   for (const slots of toScore) {
-    scored.push(scoreCombo(slots, bucket, effectiveFeelsLike, precipIntensity, humidity, windMph, isSnowing, settings, recentlyWorn, profile));
+    scored.push(scoreCombo(slots, bucket, effectiveFeelsLike, precipIntensity, humidity, windMph, isSnowing, uvHigh, settings, recentlyWorn, profile));
   }
 
   // ── Phase 4: Sort → deduplicate → diversity filter → take top-K ──────────
@@ -1215,12 +1320,10 @@ export const generateOutfits = (
   const comboKey = (slots: OutfitSlot[]): string =>
     slots.map(s => s.article._id).sort().join('|');
 
-  const styleList = settings.clothingStyles?.length
-    ? settings.clothingStyles
-    : [settings.clothingStyle ?? 'Casual'];
+  const styleList = stylesOf(settings);
   const multiMood = styleList.length >= 2;
 
-  type MoodCombo = ScoredCombo & { moodLabel?: string };
+  type MoodCombo = ScoredCombo & { moodLabel?: string; mood?: string };
   const topList: MoodCombo[] = [];
   const seen = new Set<string>();
 
@@ -1235,6 +1338,7 @@ export const generateOutfits = (
       const reScored = scored.map(c => ({
         ...restyle(c, styleName),
         moodLabel: `${styleName} pick` as string,
+        mood:      styleName,
       }));
       reScored.sort((a, b) => b.score - a.score);
 
@@ -1272,14 +1376,18 @@ export const generateOutfits = (
     }
   }
 
-  // ── Phase 5: Attach notes and build OutfitResult[] ───────────────────────
+  // ── Phase 5: Accessories, then notes → OutfitResult[] ─────────────────────
+
+  const accessoryCtx: AccessoryContext = { bucket, uvHigh, precipIntensity, settings, recentlyWorn, profile };
+  const finished = topList.map(combo =>
+    withAccessories(combo, accessories, combo.mood ? [combo.mood] : styleList, accessoryCtx));
 
   const notesCtx = buildNotesContext(weather, { bucket, precipIntensity, windMph, uvHigh, uvIndexText, isSnowing }, settings, layeringCtx, byRole);
   const gaps = buildGaps(notesCtx);
 
   const isPersonalized = profile.totalOutfits >= PERSONALIZATION_THRESHOLD;
 
-  const results: OutfitResult[] = topList.map(combo =>
+  const results: OutfitResult[] = finished.map(combo =>
     toOutfitResult(combo, bucket, layeringCtx, notesCtx, gaps, isPersonalized, combo.moodLabel),
   );
 
@@ -1293,7 +1401,7 @@ export const generateOutfits = (
         `[perf] generateOutfits: ${ms}ms — scored ${scored.length}/${candidates.length} ` +
           `(articles=${articles.length}, cores=${coreCombos.length}, ` +
           `mid=${midOptions.length}, outer=${outerOptions.length}, ` +
-          `shoe=${shoeOptions.length}, acc=${accCombos.length})`,
+          `shoe=${shoeOptions.length})`,
       );
     }
   }

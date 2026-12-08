@@ -110,7 +110,11 @@ export function buildGenericOutfit(input: GenericOutfitInput): GenericOutfit | n
   // answer when we have no coordinates.
   const band = coords ? climateBandFor(coords.lat, coords.lon) : 'temperate';
 
+  // Clothes only. The engine puts on a hat the closet has when UV is high, and
+  // an assumed cap would silence the "a hat would help" note for someone who may
+  // not own one. No accessory is ever shown here anyway.
   const articles = typicalWardrobe(band, { gender: settings.gender })
+    .filter(a => !a.isAccessory)
     .map(archetypeToArticle);
 
   // topK 1 — there is no carousel here, and no preference profile to rank with.

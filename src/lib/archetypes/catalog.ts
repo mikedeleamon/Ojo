@@ -77,7 +77,7 @@ export const ARCHETYPE_CATALOG: readonly GarmentArchetype[] = [
   { id: 'shoe_sandals',        displayName: 'Sandals',            clothingType: 'Sandals', fabricHint: 'Synthetic', isAccessory: false, prevalence: p(0.95, 0.90, 0.70, 0.55, 0.20), commonality: 0.85, glyph: 'sandal' },
 
   // ── Accessories ─────────────────────────────────────────────────────────────
-  // `bodyZone` is explicit rather than left to ZONE_FROM_TYPE so buildAccCombos
+  // `bodyZone` is explicit rather than left to ZONE_FROM_TYPE so pickAccessories
   // can never pair two head items, even if that table changes.
   { id: 'acc_cap',             displayName: 'Cap',                clothingType: 'Cap',     fabricHint: 'Cotton',    isAccessory: true, bodyZone: 'Head',    prevalence: p(0.85, 0.88, 0.80, 0.75, 0.60), commonality: 0.80, glyph: 'cap' },
   { id: 'acc_beanie',          displayName: 'Beanie',             clothingType: 'Hat',     fabricHint: 'Wool',      isAccessory: true, bodyZone: 'Head',    prevalence: p(0.02, 0.20, 0.55, 0.85, 0.95), commonality: 0.65, glyph: 'beanie' },

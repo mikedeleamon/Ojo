@@ -36,24 +36,3 @@ export const zoneOf = (a: ClothingArticle): BodyZone =>
 /** Human-readable zone label for an accessory article. */
 export const articleZoneLabel = (a: ClothingArticle): string =>
   a.bodyZone ?? ZONE_FROM_TYPE[a.clothingType] ?? 'Extra';
-
-/**
- * Generates all valid accessory combinations:
- *   - empty (no accessories)
- *   - single items
- *   - pairs from different body zones (non-competing)
- * Capped at 4 input articles to keep the combination space manageable.
- */
-export const buildAccCombos = (accessories: ClothingArticle[]): ClothingArticle[][] => {
-  const items = accessories.slice(0, 4);
-  const combos: ClothingArticle[][] = [[]];
-  for (const a of items) combos.push([a]);
-  for (let i = 0; i < items.length; i++) {
-    for (let j = i + 1; j < items.length; j++) {
-      if (zoneOf(items[i]) !== zoneOf(items[j])) {
-        combos.push([items[i], items[j]]);
-      }
-    }
-  }
-  return combos;
-};

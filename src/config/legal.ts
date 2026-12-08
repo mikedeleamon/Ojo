@@ -16,9 +16,11 @@ export const LEGAL_URLS = {
 } as const;
 
 // Matches the website: Terms keeps its date, and the Privacy Policy was
-// revised on its own (background location, Siri) on November 14, 2026.
+// revised on its own: background location and Siri on November 14, 2026, then
+// the Android pieces (Firebase push, Google Play billing, iPhone-only background
+// location) on December 6, 2026.
 export const EFFECTIVE_DATE = 'September 23, 2026';
-export const PRIVACY_EFFECTIVE_DATE = 'November 14, 2026';
+export const PRIVACY_EFFECTIVE_DATE = 'December 6, 2026';
 export const DEVELOPER_NAME = 'Ojo Studio, LLC';
 export const CONTACT_EMAIL  = 'support@ojoapp.io';
 export const WEBSITE_URL    = 'https://www.ojoapp.io';
@@ -72,7 +74,7 @@ export const PRIVACY_POLICY: LegalDocument = {
             'Password — if you sign up with email, your password is stored only as a salted cryptographic hash. We never store or have access to it in plain text. If you sign in with Apple or Google instead, no password is created',
             'Username — a display name of your choosing',
             'Location — either a city name you enter manually, or, if you choose "My Location," your device\'s location read on demand at that moment. Before your location leaves your device, the App rounds it to about 1 km (two decimal places of latitude and longitude); your precise position never reaches our servers. The most recent rounded location is saved to your account so that scheduled notifications, such as your morning brief, can retrieve local weather while the App is closed; we keep only the latest one. If you turn on Trip Mode, the App also reads your location on demand to detect when you have arrived at a saved trip destination; that check happens on your device, and only which trip you are on is sent to us. We do not track your location continuously, and we do not keep a history of where you have been',
-            'Background location (optional, off unless you turn it on) — if you allow "Always" location access from the App\'s notification settings, iOS wakes the App when your device moves roughly 25 km (15 miles) from where it last was. Each time, the App reads your location once, updates your widgets, morning brief and weather alerts for where you are, and sends us the same rounded (about 1 km) location described above, replacing the previous one. The App may also refresh in the background from time to time. The first such refresh after a move reads your location once more, to see where you ended up; the others reuse the last location it read, without reading it again, and may resend it to us so it stays current. It does not follow your movements continuously. You can turn it off at any time by setting the App\'s location access to "While Using" in your device settings',
+            'Background location (iPhone only, optional, off unless you turn it on) — if you allow "Always" location access from the App\'s notification settings, iOS wakes the App when your device moves roughly 25 km (15 miles) from where it last was. Each time, the App reads your location once, updates your widgets, morning brief and weather alerts for where you are, and sends us the same rounded (about 1 km) location described above, replacing the previous one. The App may also refresh in the background from time to time. The first such refresh after a move reads your location once more, to see where you ended up; the others reuse the last location it read, without reading it again, and may resend it to us so it stays current. It does not follow your movements continuously. You can turn it off at any time by setting the App\'s location access to "While Using" in your device settings. The Android version of the App does not ask for background location',
             'Style preferences — your clothing style, temperature and humidity comfort thresholds, unit preferences, any additional cities you save, and — only if you choose to provide it — gender, which is used to tailor outfit suggestions',
             'Clothing item photos and metadata — images you upload or capture of your garments, plus descriptions, categories, colours, fabrics, and (optionally) merchant and purchase price',
             'Outfit wear history — records of which outfit suggestions you marked as "Wore this today," and the weather conditions at the time, which is what allows the App to learn your preferences',
@@ -123,13 +125,14 @@ export const PRIVACY_POLICY: LegalDocument = {
         'MongoDB Atlas — cloud database used to store your account, closet metadata, outfit history, and trip information.',
         'Cloudflare R2 — object storage used to host the clothing item images you upload or capture. Images are served via CDN over HTTPS.',
         'Apple WeatherKit — receives the latitude/longitude resolved from the city you have set in order to return local weather conditions. Apple does not receive your account identifier. See https://weatherkit.apple.com/legal-attribution.html for the full list of data sources.',
-        'Expo Push Notification Service — receives your device push token (and the contents of the notifications you have enabled) so it can deliver them to your device.',
+        'Expo Push Notification Service — receives your device push token (and the contents of the notifications you have enabled) so it can deliver them to your device. Expo hands each notification to Apple Push Notification service on iPhone, or to Google\'s Firebase Cloud Messaging on Android, which receive the same token and notification contents for delivery only.',
         'Sign in with Apple (optional) — if you choose to sign in with Apple, Apple returns a stable identifier for your account and, on your first sign-in only, your name and email address. If you use Apple\'s "Hide My Email," we receive a private relay address instead of your real one, and that is all we ever see.',
         'Google Sign-In (optional) — if you choose to sign in with Google, Google returns your email address and basic profile information so we can create and authenticate your account. We do not request access to your Gmail, contacts, or any other Google data.',
         'Resend — transactional email provider used to deliver account emails such as password resets. It receives your email address and the contents of that message. We do not send marketing email.',
         'Open-Meteo — a free geocoding service used to power the city search box (e.g. when setting your default city or planning a trip). It receives the text you type and returns matching places with their coordinates. It does not receive your account identifier or any other information about you.',
         'Sentry — error and crash reporting. When the App or our API hits an error, Sentry receives the error itself, your device model, OS version, and app version, so we can find and fix it. We have switched off the features that would send more than that: it does not receive your IP address, it does not record your screen or your session, and it does not receive your console logs. It never receives your closet images, your outfit history, or the contents of your account.',
         'RevenueCat — manages in-app purchases and subscription status for Ojo Pro. It receives your purchase and subscription history and the same account identifier used elsewhere in the App, so your subscription stays in sync across your devices. RevenueCat does not receive your payment card details — those are handled entirely by Apple\'s or Google\'s own purchase system and never pass through our servers or RevenueCat.',
+        'Apple App Store and Google Play billing — Ojo Pro is bought, billed, renewed and cancelled through your Apple ID on iPhone or your Google Play account on Android, under Apple\'s or Google\'s own terms and privacy policy. We learn only whether your subscription is active and its purchase history, through RevenueCat.',
       ],
       subsections: [
         {
@@ -144,7 +147,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       heading: '6. Data Sharing and Disclosure',
       body: ['We do not sell, rent, or trade your personal information. We may disclose your information only in these limited circumstances:'],
       bullets: [
-        'Service providers: Third-party vendors (MongoDB Atlas, Cloudflare R2, Apple WeatherKit, Expo Push, Resend, and — if you sign in with Apple or Google — Apple or Google) acting on our behalf under their published privacy and security terms.',
+        'Service providers: Third-party vendors (MongoDB Atlas, Cloudflare R2, Apple WeatherKit, Expo Push with Apple Push Notification service and Google Firebase Cloud Messaging, Resend, Open-Meteo, Sentry, RevenueCat, Apple App Store or Google Play billing, and — if you sign in with Apple or Google — Apple or Google) acting on our behalf under their published privacy and security terms.',
         'Legal compliance: If required by law, court order, or governmental authority.',
         'Safety: To protect the rights, property, or safety of our users or the public.',
         'Business transfer: If we merge with or are acquired by another company, with advance notice to you.',

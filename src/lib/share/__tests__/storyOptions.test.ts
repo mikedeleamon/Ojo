@@ -44,6 +44,23 @@ describe('buildStoryOptions', () => {
     expect(options).not.toHaveProperty('backgroundVideo');
   });
 
+  it('maps a photo Story to the person\'s photo as backgroundImage with the card as a sticker on it', () => {
+    const photo = 'file:///var/mobile/Caches/ImageManipulator/2B9F.jpg';
+    expect(buildStoryOptions({ kind: 'photo', backgroundImage: photo, stickerImage: PNG }, APP_ID)).toEqual({
+      appId: APP_ID,
+      backgroundImage: photo,
+      stickerImage: PNG,
+      backgroundTopColor: '#0F172A',
+      backgroundBottomColor: '#1E293B',
+    });
+  });
+
+  it('accepts the person\'s own picked clip as a video background', () => {
+    const clip = 'file:///var/mobile/Caches/ImagePicker/8C1D.mp4';
+    expect(buildStoryOptions({ kind: 'video', backgroundVideo: clip, stickerImage: PNG }, APP_ID))
+      .toHaveProperty('backgroundVideo', clip);
+  });
+
   it('refuses a video that is not a file:// URI', () => {
     for (const backgroundVideo of [
       'https://pub.example.r2.dev/library/v1/loops/rain.8b21d0aa.mp4',

@@ -10,15 +10,16 @@ const COLOR_WHEEL_POSITION: Record<string, number> = {
   Green: 6, Mint: 6,
   Teal: 7, Cyan: 7,
   Blue: 8, 'Sky Blue': 8, 'Baby Blue': 8, Cobalt: 8, 'Electric Blue': 8,
-  Navy: 9, Indigo: 9, Periwinkle: 9,
+  Indigo: 9, Periwinkle: 9,
   Purple: 10, Violet: 10, Plum: 10, Lilac: 10,
   Pink: 11, 'Hot Pink': 11, Fuchsia: 11, Magenta: 11,
   Lavender: 11, Rose: 11, 'Dusty Rose': 11, Blush: 11,
 };
 
-// Neutrals + metallics harmonise with everything.
+// Neutrals + metallics harmonise with everything. Navy is one: on the wheel it
+// sat a quarter-turn from red, burgundy and green, and scored as a clash with them.
 export const COLOR_NEUTRALS = new Set([
-  'Black', 'White', 'Grey', 'Gray', 'Beige', 'Brown',
+  'Black', 'White', 'Grey', 'Gray', 'Beige', 'Brown', 'Navy',
   'Ivory', 'Cream', 'Tan', 'Multi',
   'Silver', 'Gold', 'Bronze', 'Rose Gold', 'Champagne',
 ]);

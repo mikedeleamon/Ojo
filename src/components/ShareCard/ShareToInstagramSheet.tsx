@@ -24,6 +24,12 @@
  * it — a still, so the sheet needs no video player — and "Save or share
  * elsewhere" exports exactly that preview as a PNG. Without a sticker (no
  * renderSticker, or no Instagram) it's the poster flow: the whole 9:16 card.
+ *
+ * Own background (the Strava effect): in sticker mode people can put their own
+ * photo or clip behind the sticker instead (storyBackground.ts). Instagram
+ * gets it as the Story background with the card still a movable sticker on
+ * top. The preview shows the cropped photo, or plays the clip muted. The pick
+ * lasts until the sheet closes.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -48,6 +54,14 @@ import type { StickerVariant } from './ShareCardFrame.styles';
 import { SharePendingContext } from './sharePending';
 import type { ViewRef } from '../../types/nativeRefs';
 import { usePaneOverlay } from '../../hooks/usePaneOverlay';
+import {
+  pickStoryPhoto,
+  pickStoryVideo,
+  MAX_STORY_VIDEO_SECONDS,
+  type OwnBackground,
+  type PickOutcome,
+} from '../../lib/share/storyBackground';
+import StoryVideoBackground from './StoryVideoBackground';
 
 interface ShareToInstagramSheetProps {
   visible: boolean;
@@ -82,6 +96,8 @@ const VIDEO_WAIT_MS = 2000;
 /** iOS 17+ only (plan rule 3); older iOS and Android keep the poster. */
 const VIDEO_PLATFORM_OK =
   Platform.OS === 'ios' && parseInt(String(Platform.Version), 10) >= 17;
+
+type BackgroundChoice = 'ojo' | 'photo' | 'video';
 
 interface VideoStory {
   video: string;
@@ -164,8 +180,47 @@ const ShareToInstagramSheet = ({
     };
   }, [visible, videoEligible, look]);
 
-  const busy = capturing || sticker.capturing || resolving || (!!videoStory && !posterLoaded)
-    || pendingKeys.size > 0;
+  // The person's own photo or clip behind the sticker; null is Ojo's own background.
+  const [own, setOwn] = useState<OwnBackground | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [ownPhotoLoaded, setOwnPhotoLoaded] = useState(false);
+  useEffect(() => {
+    if (!visible) setOwn(null);
+  }, [visible]);
+  const backgroundChoices: readonly { choice: BackgroundChoice; label: string }[] = [
+    { choice: 'ojo', label: 'Ojo' },
+    { choice: 'photo', label: 'My photo' },
+    ...(VIDEO_PLATFORM_OK ? [{ choice: 'video' as const, label: 'My video' }] : []),
+  ];
+
+  const chooseBackground = async (choice: BackgroundChoice) => {
+    setError(null);
+    if (choice === 'ojo') {
+      setOwn(null);
+      return;
+    }
+    // Tapping Photo or Video again picks a different one.
+    setPicking(true);
+    let outcome: PickOutcome;
+    try {
+      outcome = await (choice === 'photo' ? pickStoryPhoto() : pickStoryVideo());
+    } finally {
+      setPicking(false);
+    }
+    if (outcome.ok) {
+      setOwnPhotoLoaded(false);
+      setOwn(outcome.background);
+    } else if (outcome.reason === 'too-long') {
+      setError(`Pick a clip of ${MAX_STORY_VIDEO_SECONDS} seconds or less.`);
+    } else if (outcome.reason === 'error') {
+      setError(choice === 'photo' ? "Couldn't use that photo — try another." : "Couldn't use that video — try another.");
+    }
+  };
+
+  // Ojo's loop only matters when it's the background.
+  const loopBusy = !own && (resolving || (!!videoStory && !posterLoaded));
+  const ownBusy = picking || (own?.kind === 'photo' && !ownPhotoLoaded);
+  const busy = capturing || sticker.capturing || loopBusy || ownBusy || pendingKeys.size > 0;
 
   const onStickerLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
@@ -189,9 +244,13 @@ const ShareToInstagramSheet = ({
         const stickerImage = await sticker.capture(stickerSize.current);
         const common = { stickerImage, attributionURL, backgroundTopColor: topColor, backgroundBottomColor: bottomColor };
         const result = await shareToInstagramStory(
-          videoStory
-            ? { kind: 'video', backgroundVideo: videoStory.video, ...common }
-            : { kind: 'sticker', ...common },
+          own?.kind === 'photo'
+            ? { kind: 'photo', backgroundImage: own.uri, ...common }
+            : own?.kind === 'video'
+              ? { kind: 'video', backgroundVideo: own.uri, ...common }
+              : videoStory
+                ? { kind: 'video', backgroundVideo: videoStory.video, ...common }
+                : { kind: 'sticker', ...common },
         );
         // Instagram gone since the sheet opened: share the preview as an image instead.
         if (!result.ok && (result.reason === 'not-installed' || result.reason === 'unavailable')) {
@@ -241,7 +300,19 @@ const ShareToInstagramSheet = ({
             <View style={styles.previewInner}>
               {stickerMode && renderSticker ? (
                 <RNView ref={ref} style={styles.videoPreview} collapsable={false}>
-                  {videoStory ? (
+                  {own?.kind === 'photo' ? (
+                    <Image
+                      source={{ uri: own.uri }}
+                      style={StyleSheet.absoluteFill}
+                      resizeMode='cover'
+                      onLoad={() => setOwnPhotoLoaded(true)}
+                    />
+                  ) : own?.kind === 'video' ? (
+                    <>
+                      <LinearGradient colors={[topColor, bottomColor]} style={StyleSheet.absoluteFill} />
+                      <StoryVideoBackground previewUri={own.previewUri} readAccessUri={own.readAccessUri} />
+                    </>
+                  ) : videoStory ? (
                     <Image
                       source={{ uri: videoStory.poster }}
                       style={StyleSheet.absoluteFill}
@@ -272,6 +343,25 @@ const ShareToInstagramSheet = ({
                     accessibilityRole='radio'
                     accessibilityLabel={label}
                     accessibilityState={{ selected: on }}
+                  >
+                    <Text style={[styles.styleOptionText, on && styles.styleOptionTextOn]}>{label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <View style={styles.styleToggle} accessibilityRole='radiogroup' accessibilityLabel='Background'>
+              {backgroundChoices.map(({ choice, label }) => {
+                const on = choice === (own?.kind ?? 'ojo');
+                return (
+                  <Pressable
+                    key={choice}
+                    style={[styles.styleOption, styles.backgroundOption, on && styles.styleOptionOn]}
+                    onPress={() => chooseBackground(choice)}
+                    disabled={picking}
+                    accessibilityRole='radio'
+                    accessibilityLabel={choice === 'ojo' ? 'Ojo background' : label}
+                    accessibilityHint={choice === 'ojo' ? undefined : on ? 'Picks a different one' : 'Opens your library'}
+                    accessibilityState={{ selected: on, disabled: picking }}
                   >
                     <Text style={[styles.styleOptionText, on && styles.styleOptionTextOn]}>{label}</Text>
                   </Pressable>
