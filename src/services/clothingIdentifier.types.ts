@@ -64,6 +64,17 @@ export interface ClothingIdentificationResult {
   fabric: FabricGuess;
   confidence: number;
   rawLabels: RawLabel[];
+  /**
+   * What the piece could be: `garmentType` first, then every label the model
+   * scored, most likely first. Empty when the model didn't run.
+   */
+  candidates: GarmentCandidate[];
+}
+
+export interface GarmentCandidate {
+  garmentType: GarmentType;
+  confidence: number;
+  fabric: FabricGuess;
 }
 
 export interface RawLabel {

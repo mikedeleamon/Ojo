@@ -3,11 +3,12 @@
  *
  * Every piece shot or picked in the sitting is listed with Ojo's guess, the
  * ones that need a look first (failed uploads, then the ones Ojo is unsure
- * of). Tap a piece to fix it in the regular add form, ✕ to drop it, and one
- * button adds everything that's ready. See lib/captureBatch.ts.
+ * of). An unsure piece asks "Which is it?" with Ojo's three best guesses, one tap
+ * each; skipped, it keeps the first. Tap a piece to fix it in the regular add
+ * form, ✕ to drop it, and one button adds everything that's ready. See lib/captureBatch.ts.
  */
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -20,8 +21,11 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/ThemeContext';
 import { fonts, fontSizes, fontWeights, radius, spacing } from '../../theme/tokens';
+import { GuessChips, TypePickerSheet } from '../../components/ArticleModal/TypePicker';
 import {
+  guessesFor,
   isAddable,
+  isPicked,
   isUnsure,
   isWorking,
   sortForReview,
@@ -35,6 +39,8 @@ interface Props {
   message: string | null;
   onBack: () => void;
   onEdit: (key: string) => void;
+  onPickType: (key: string, type: string) => void;
+  onUndoPick: (key: string) => void;
   onRemove: (key: string) => void;
   onRetry: (key: string) => void;
   onAddAll: () => void;
@@ -50,7 +56,9 @@ const statusLine = (item: BatchItem): string => {
     case 'failed':
       return item.error ?? "The photo didn't upload. Tap to try again.";
     default:
-      if (!item.form.clothingType) return 'Ojo couldn’t tell. Tap to pick a type.';
+      if (isPicked(item)) return 'You picked this';
+      if (guessesFor(item).length > 0) return 'Which is it?';
+      if (!item.form.clothingType) return 'Ojo couldn’t tell';
       return isUnsure(item) ? 'Ojo isn’t sure. Tap to check.' : 'Looks right';
   }
 };
@@ -58,7 +66,11 @@ const statusLine = (item: BatchItem): string => {
 const titleFor = (item: BatchItem): string => {
   const { clothingType, color, name } = item.form;
   if (name) return name;
-  if (!clothingType) return isWorking(item) ? 'New piece' : 'Unknown piece';
+  // While the type is a question, the title doesn't answer it.
+  if (!clothingType || guessesFor(item).length > 0) {
+    if (color) return `${color} piece`;
+    return isWorking(item) || clothingType ? 'New piece' : 'Unknown piece';
+  }
   return [color, clothingType].filter(Boolean).join(' ');
 };
 
@@ -68,6 +80,8 @@ export default function BatchReview({
   message,
   onBack,
   onEdit,
+  onPickType,
+  onUndoPick,
   onRemove,
   onRetry,
   onAddAll,
@@ -81,6 +95,22 @@ export default function BatchReview({
   const addable = items.filter(isAddable).length;
   const needsType = items.filter(i => i.status === 'ready' && !i.form.clothingType).length;
 
+  const asking = items.some(i => i.form.clothingType && guessesFor(i).length > 0);
+  const settled = items.every(i => i.status === 'ready');
+  const sub = [
+    asking ? 'Skip a question and Ojo uses its first guess.' : null,
+    needsType > 0
+      ? `${needsType} need${needsType === 1 ? 's' : ''} a type before ${needsType === 1 ? 'it' : 'they'} can be added.`
+      : null,
+  ].filter(Boolean).join(' ')
+    || (settled
+      ? 'All set. Tap a piece to change it.'
+      : 'Tap a piece to change it. Ojo’s guesses are a starting point.');
+
+  // The piece whose full type list is open (More, or Pick a type).
+  const [pickingKey, setPickingKey] = useState<string | null>(null);
+  const picking = items.find(i => i.key === pickingKey);
+
   const addLabel = adding
     ? 'Adding…'
     : working > 0
@@ -93,11 +123,7 @@ export default function BatchReview({
       <View style={st.header}>
         <View style={{ flex: 1 }}>
           <Text style={st.title} accessibilityRole="header">Review {items.length}</Text>
-          <Text style={st.sub}>
-            {needsType > 0
-              ? `${needsType} need${needsType === 1 ? 's' : ''} a type before it can be added.`
-              : 'Tap a piece to change it. Ojo’s guesses are a starting point.'}
-          </Text>
+          <Text style={st.sub} accessibilityLiveRegion="polite">{sub}</Text>
         </View>
       </View>
 
@@ -109,35 +135,71 @@ export default function BatchReview({
         ) : null}
         {ordered.map(item => {
           const flagged = item.status === 'failed' || (!isWorking(item) && isUnsure(item));
+          const guesses = guessesFor(item);
+          const needsPick = item.status === 'ready' && !item.form.clothingType && guesses.length === 0;
           return (
-            <View key={item.key} style={[st.row, flagged && st.rowFlagged]}>
-              <Pressable
-                style={st.rowMain}
-                onPress={() => (item.status === 'failed' ? onRetry(item.key) : onEdit(item.key))}
-                disabled={isWorking(item) || adding}
-                accessibilityRole="button"
-                accessibilityLabel={`${titleFor(item)}. ${statusLine(item)}`}
-              >
-                <Image source={{ uri: item.localUri }} style={st.thumb} resizeMode="cover" />
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={st.rowTitle} numberOfLines={1}>{titleFor(item)}</Text>
-                  <View style={st.statusRow}>
-                    {isWorking(item) ? <ActivityIndicator size="small" color={colors.textMuted} /> : null}
-                    {flagged ? <View style={st.dot} /> : null}
-                    <Text style={st.rowStatus} numberOfLines={2}>{statusLine(item)}</Text>
+            <View key={item.key} style={[st.card, flagged && st.rowFlagged]}>
+              <View style={st.row}>
+                <Pressable
+                  style={st.rowMain}
+                  onPress={() => (item.status === 'failed' ? onRetry(item.key) : onEdit(item.key))}
+                  disabled={isWorking(item) || adding}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${titleFor(item)}. ${statusLine(item)}`}
+                >
+                  <Image source={{ uri: item.localUri }} style={st.thumb} resizeMode="cover" />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={st.rowTitle} numberOfLines={1}>{titleFor(item)}</Text>
+                    <View style={st.statusRow}>
+                      {isWorking(item) ? <ActivityIndicator size="small" color={colors.textMuted} /> : null}
+                      {flagged ? <View style={st.dot} /> : null}
+                      {isPicked(item) ? <Text style={st.check}>✓</Text> : null}
+                      <Text style={st.rowStatus} numberOfLines={2}>{statusLine(item)}</Text>
+                    </View>
                   </View>
-                </View>
-              </Pressable>
-              <Pressable
-                style={st.remove}
-                onPress={() => onRemove(item.key)}
-                disabled={adding}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel={`Remove ${titleFor(item)} from this batch`}
-              >
-                <Text style={st.removeText}>✕</Text>
-              </Pressable>
+                </Pressable>
+                {isPicked(item) ? (
+                  <Pressable
+                    style={st.undo}
+                    onPress={() => onUndoPick(item.key)}
+                    disabled={adding}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Undo ${titleFor(item)}`}
+                  >
+                    <Text style={st.undoText}>Undo</Text>
+                  </Pressable>
+                ) : null}
+                <Pressable
+                  style={st.remove}
+                  onPress={() => onRemove(item.key)}
+                  disabled={adding}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove ${titleFor(item)} from this batch`}
+                >
+                  <Text style={st.removeText}>✕</Text>
+                </Pressable>
+              </View>
+              {guesses.length > 0 ? (
+                <GuessChips
+                  types={guesses.map(g => g.type)}
+                  lead={item.form.clothingType}
+                  label={titleFor(item)}
+                  disabled={adding}
+                  onPick={type => onPickType(item.key, type)}
+                  onMore={() => setPickingKey(item.key)}
+                />
+              ) : needsPick ? (
+                <Pressable
+                  style={st.pickType}
+                  onPress={() => setPickingKey(item.key)}
+                  disabled={adding}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Pick a type, ${titleFor(item)}`}
+                >
+                  <Text style={st.pickTypeText}>Pick a type</Text>
+                </Pressable>
+              ) : null}
             </View>
           );
         })}
@@ -164,6 +226,17 @@ export default function BatchReview({
           <Text style={st.secondaryText}>Keep shooting</Text>
         </Pressable>
       </View>
+
+      <TypePickerSheet
+        visible={!!picking}
+        // Nothing is marked: the type is still a question.
+        value=""
+        onPick={type => {
+          if (picking) onPickType(picking.key, type);
+          setPickingKey(null);
+        }}
+        onClose={() => setPickingKey(null)}
+      />
     </View>
   );
 }
@@ -184,11 +257,11 @@ const makeStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
       backgroundColor: colors.glassBg, borderWidth: 1, borderColor: colors.glassBorder,
     },
     messageText: { fontFamily: fonts.body, fontSize: fontSizes.sm, color: colors.textPrimary },
-    row: {
-      flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
-      padding: spacing.xs, paddingRight: spacing.sm, borderRadius: radius.md,
+    card: {
+      gap: spacing.xsPlus, padding: spacing.xs, borderRadius: radius.md,
       backgroundColor: colors.glassBg, borderWidth: 1, borderColor: colors.glassBorder,
     },
+    row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingRight: spacing.xs },
     rowFlagged: { borderColor: 'rgba(251,191,36,0.55)' },
     rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     thumb: { width: 60, height: 60, borderRadius: radius.sm, backgroundColor: colors.glassBorder },
@@ -199,6 +272,20 @@ const makeStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
     statusRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
     dot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: '#FBBF24' },
     rowStatus: { flexShrink: 1, fontFamily: fonts.body, fontSize: fontSizes.xs, color: colors.textSecondary },
+    check: { fontSize: fontSizes.xs, color: '#34D399', fontWeight: fontWeights.semibold },
+    undo: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.xs },
+    undoText: {
+      fontFamily: fonts.body, fontSize: fontSizes.sm,
+      fontWeight: fontWeights.medium, color: colors.textPrimary,
+    },
+    pickType: {
+      minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill,
+      backgroundColor: colors.glassBg, borderWidth: 1, borderColor: colors.glassBorder,
+    },
+    pickTypeText: {
+      fontFamily: fonts.body, fontSize: 14,
+      fontWeight: fontWeights.medium, color: colors.textPrimary,
+    },
     remove: { padding: 6 },
     removeText: { fontSize: 14, color: colors.textMuted },
     footer: {

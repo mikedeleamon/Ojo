@@ -64,7 +64,7 @@ import ArticleModal from '../../components/ArticleModal/ArticleModal';
 import { useClosets } from '../../hooks/useClosets';
 import { useClosetLimits } from '../../hooks/useClosetLimits';
 import { FREE_ITEM_LIMIT, UPGRADE_ROUTE } from '../../config/limits';
-import { hapticImpact, hapticSuccess } from '../../lib/haptics';
+import { hapticImpact, hapticSelection, hapticSuccess } from '../../lib/haptics';
 import axios from '../../api/client';
 import { auth, getErrorMessage } from '../../lib/auth';
 import { useTheme } from '../../theme/ThemeContext';
@@ -83,10 +83,12 @@ import {
   isUnsure,
   isWorking,
   newBatchKey,
+  pickType,
   roomLeft,
+  undoPick,
   type BatchItem,
 } from '../../lib/captureBatch';
-import { identifyPhoto, applyIdentification } from '../../components/ArticleModal/identify';
+import { identifyPhoto, applyIdentification, guessesToAsk } from '../../components/ArticleModal/identify';
 import BatchReview from './BatchReview';
 import { ArticleFormData, ClothingArticle } from '../../types';
 import { fonts, fontSizes, fontWeights, radius, spacing } from '../../theme/tokens';
@@ -865,7 +867,7 @@ export default function CameraPage() {
         try {
           const result = await identifyPhoto(item.localUri, item.width, item.height);
           item = { ...item, form: applyIdentification(item.form, result) };
-          updateItem(item.key, { form: item.form });
+          updateItem(item.key, { form: item.form, guesses: guessesToAsk(result) });
         } catch {
           // No guess: the piece still uploads and asks for a type in review.
         }
@@ -887,6 +889,15 @@ export default function CameraPage() {
   const retryItem = useCallback((key: string) => {
     updateItem(key, { status: 'waiting', error: undefined });
   }, [updateItem]);
+
+  const pickItemType = useCallback((key: string, type: string) => {
+    hapticSelection();
+    setBatch(prev => prev.map(i => (i.key === key ? pickType(i, type) : i)));
+  }, []);
+
+  const undoItemPick = useCallback((key: string) => {
+    setBatch(prev => prev.map(i => (i.key === key ? undoPick(i) : i)));
+  }, []);
 
   const removeItem = useCallback((key: string) => {
     setBatch(prev => {
@@ -1115,6 +1126,8 @@ export default function CameraPage() {
           message={batchNote}
           onBack={() => { setReviewing(false); setBatchNote(null); }}
           onEdit={setEditingKey}
+          onPickType={pickItemType}
+          onUndoPick={undoItemPick}
           onRemove={removeItem}
           onRetry={retryItem}
           onAddAll={addBatch}
@@ -1131,6 +1144,8 @@ export default function CameraPage() {
             onSubmit={async (data) => {
               updateItem(editing.key, {
                 form: { ...data, identificationConfidence: 1 },
+                // Saved in the form: Undo would throw these edits away.
+                beforePick: undefined,
                 imageUrl: data.imageUrl || editing.imageUrl,
               });
               setEditingKey(null);

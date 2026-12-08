@@ -27,7 +27,8 @@ import {
     BodyZone,
     articleCategories,
 } from '../../types';
-import { identifyPhoto, applyIdentification } from './identify';
+import { identifyPhoto, applyIdentification, guessesToAsk } from './identify';
+import { GuessChips, TypePickerField, TypePickerSheet } from './TypePicker';
 import { fonts, fontSizes } from '../../theme/tokens';
 import { useTheme } from '../../theme/ThemeContext';
 import CameraIcon from '../icons/CameraIcon';
@@ -40,11 +41,12 @@ import {
     ARTICLE_GENDERS,
 } from '../../lib/colors/palettes';
 import {
-    TYPE_GROUPS,
-    TYPE_DEFAULTS,
+    GUESS_COUNT,
     KNOWN_TYPES,
     GARMENT_TO_FORM_TYPE,
     DETECTED_COLOR_TO_FORM,
+    withType,
+    type TypeGuess,
 } from './detection';
 
 const BODY_ZONES: BodyZone[] = [
@@ -196,65 +198,6 @@ const FieldLabel = ({ children }: { children: React.ReactNode }) => {
     const { colors } = useTheme();
     const st = useMemo(() => makeSt(colors), [colors]);
     return <Text style={st.label}>{children}</Text>;
-};
-
-// Grouped visual type picker — replaces the flat 26-item ActionSheet.
-// Cross-platform (no ActionSheetIOS), always visible, one tap to select.
-// Tapping the active type again does nothing — a type must always be set.
-const TypePickerField = ({
-    value,
-    onChange,
-}: {
-    value: string;
-    onChange: (type: string) => void;
-}) => {
-    const { colors } = useTheme();
-    const st = useMemo(() => makeSt(colors), [colors]);
-    return (
-        <View style={st.field}>
-            <FieldLabel>
-                Type <Text style={st.required}>*</Text>
-            </FieldLabel>
-            <View style={st.typeGroups}>
-                {TYPE_GROUPS.map((group) => (
-                    <View
-                        key={group.label}
-                        style={st.typeGroup}
-                    >
-                        <Text style={st.typeGroupLabel}>{group.label}</Text>
-                        <View style={st.chipGrid}>
-                            {group.types.map((type) => (
-                                <Pressable
-                                    key={type}
-                                    style={[
-                                        st.chip,
-                                        value === type && st.chipActive,
-                                    ]}
-                                    onPress={() => {
-                                        if (value !== type) onChange(type);
-                                    }}
-                                    accessibilityRole='radio'
-                                    accessibilityLabel={type}
-                                    accessibilityState={{
-                                        selected: value === type,
-                                    }}
-                                >
-                                    <Text
-                                        style={[
-                                            st.chipText,
-                                            value === type && st.chipTextActive,
-                                        ]}
-                                    >
-                                        {type}
-                                    </Text>
-                                </Pressable>
-                            ))}
-                        </View>
-                    </View>
-                ))}
-            </View>
-        </View>
-    );
 };
 
 // Inline chip grid — all options visible, one tap to select / deselect
@@ -426,7 +369,8 @@ const ColorField = ({
 // The quick add's top half: the photo as shot (with an optional Crop), Ojo's
 // guess as three tags, and More details for everything else. In the dev data
 // people kept the auto-identified type for 21 of 25 pieces, so accepting the
-// guess is the default and changing it is one tap away.
+// guess is the default and changing it is one tap away. When Ojo isn't sure, the
+// type becomes a question: its three best guesses, the first already selected.
 const QuickGuess = ({
     form,
     identifying,
@@ -437,6 +381,8 @@ const QuickGuess = ({
     showDetails,
     onShowDetails,
     onTypeChange,
+    guesses,
+    typePicked,
 }: {
     form: ArticleFormData;
     identifying: boolean;
@@ -447,14 +393,25 @@ const QuickGuess = ({
     showDetails: boolean;
     onShowDetails: () => void;
     onTypeChange: (type: string) => void;
+    /** Types to offer; empty when Ojo is sure. */
+    guesses: TypeGuess[];
+    /** The person has chosen the type themselves. */
+    typePicked: boolean;
 }) => {
     const { colors } = useTheme();
     const st = useMemo(() => makeSt(colors), [colors]);
+    const [pickingType, setPickingType] = useState(false);
+    const asking = !identifying && guesses.length > 0;
+    // A type from More takes the first place, so the answer is always in view.
+    const guessTypes = guesses.map((g) => g.type);
+    const offered = !form.clothingType || guessTypes.includes(form.clothingType)
+        ? guessTypes
+        : [form.clothingType, ...guessTypes].slice(0, GUESS_COUNT);
     const tags: { key: string; label: string; dot?: string }[] = [];
-    if (form.clothingType) tags.push({ key: 'type', label: form.clothingType });
+    if (form.clothingType && !asking) tags.push({ key: 'type', label: form.clothingType });
     if (form.color) tags.push({ key: 'color', label: form.color, dot: SWATCH[form.color] ?? colors.glassBg });
     if (form.fabricType) tags.push({ key: 'fabric', label: form.fabricType });
-    const noGuess = !identifying && !form.clothingType;
+    const noGuess = !identifying && !asking && !form.clothingType;
 
     return (
         <View style={st.quickSection}>
@@ -486,8 +443,19 @@ const QuickGuess = ({
             </View>
 
             <View style={st.guessHead}>
-                <Text style={st.label}>Ojo thinks</Text>
-                {!showDetails && !noGuess && !identifying && (
+                {asking ? (
+                    <View style={st.askRow} accessibilityLiveRegion='polite'>
+                        {!typePicked && <View style={st.askDot} />}
+                        <Text style={st.askText}>
+                            {typePicked && form.clothingType
+                                ? `You picked ${form.clothingType}`
+                                : 'Ojo isn’t sure. Which is it?'}
+                        </Text>
+                    </View>
+                ) : (
+                    <Text style={st.label}>Ojo thinks</Text>
+                )}
+                {!showDetails && !noGuess && !asking && !identifying && (
                     <Pressable
                         onPress={onShowDetails}
                         hitSlop={8}
@@ -498,6 +466,27 @@ const QuickGuess = ({
                     </Pressable>
                 )}
             </View>
+
+            {asking && (
+                <>
+                    <GuessChips
+                        types={offered}
+                        selected={form.clothingType}
+                        label='type of piece'
+                        onPick={onTypeChange}
+                        onMore={() => setPickingType(true)}
+                    />
+                    <TypePickerSheet
+                        visible={pickingType}
+                        value={form.clothingType}
+                        onPick={(type) => {
+                            onTypeChange(type);
+                            setPickingType(false);
+                        }}
+                        onClose={() => setPickingType(false)}
+                    />
+                </>
+            )}
 
             {identifying ? (
                 <View style={st.guessChips}>
@@ -610,6 +599,9 @@ const ArticleModal = ({
     const [identifying, setIdentifying] = useState(false);
     const [previewError, setPreviewError] = useState(false);
     const [topLabelText, setTopLabelText] = useState<string>('');
+    // Ojo's guesses when it isn't sure of the type, and whether the person answered.
+    const [guesses, setGuesses] = useState<TypeGuess[]>([]);
+    const [typePicked, setTypePicked] = useState(false);
     const uploadIgnoredRef = useRef(false);
 
     const headerRef = useRef<ViewRef>(null);
@@ -665,6 +657,7 @@ const ArticleModal = ({
         try {
             const result = await identifyPhoto(localUri, width, height);
             setTopLabelText(result.topLabelText);
+            setGuesses(guessesToAsk(result));
             setForm((f) => applyIdentification(f, result));
         } catch (err) {
             console.warn('[Ojo] identification failed:', err);
@@ -674,47 +667,10 @@ const ArticleModal = ({
         }
     };
 
-    // Applies smart defaults when the clothing type changes.
-    //  - topOrBottom is always overwritten (fully derived from type).
-    //  - fabricType is updated when: (a) the field is empty, OR (b) it still holds the
-    //    previous type's auto-suggested value — meaning the user never manually changed it.
-    //    If the user explicitly picked a fabric, switching types preserves their choice.
-    //  - isAccessory + bodyZone are set from TYPE_DEFAULTS for known accessories and
-    //    cleared when switching to a non-accessory type.
+    // Applies the new type's defaults (see withType) and settles Ojo's question.
     const handleTypeChange = (type: string) => {
-        const newDefaults = TYPE_DEFAULTS[type] ?? {};
-        const prevDefaults = TYPE_DEFAULTS[form.clothingType] ?? {};
-
-        setForm((f) => {
-            // Fabric is considered "auto-set" if it's empty or still matches what the
-            // previous type suggested. In that case, follow the new type's suggestion.
-            // If the user picked something else themselves, leave it alone.
-            const fabricIsAutoValue =
-                f.fabricType === '' || f.fabricType === prevDefaults.fabricType;
-
-            // Gender: follow the new type's default only when the current value still
-            // matches the previous type's suggestion (i.e. user hasn't manually changed it).
-            const genderIsAutoValue =
-                f.gender === 'Unisex' ||
-                f.gender === prevDefaults.gender ||
-                f.gender === undefined;
-
-            return {
-                ...f,
-                clothingType: type,
-                topOrBottom: newDefaults.topOrBottom ?? f.topOrBottom,
-                fabricType: fabricIsAutoValue
-                    ? (newDefaults.fabricType ?? '')
-                    : f.fabricType,
-                gender: genderIsAutoValue
-                    ? (newDefaults.gender ?? 'Unisex')
-                    : f.gender,
-                isAccessory: newDefaults.isAccessory ?? false,
-                bodyZone: newDefaults.isAccessory
-                    ? (newDefaults.bodyZone ?? f.bodyZone) // accessory → keep or set zone
-                    : undefined, // non-accessory → clear zone
-            };
-        });
+        setForm((f) => withType(f, type, guesses));
+        setTypePicked(true);
     };
 
     const handlePickImage = async () => {
@@ -895,6 +851,8 @@ const ArticleModal = ({
                             showDetails={showDetails}
                             onShowDetails={() => setShowDetails(true)}
                             onTypeChange={handleTypeChange}
+                            guesses={guesses}
+                            typePicked={typePicked}
                         />
                     )}
 

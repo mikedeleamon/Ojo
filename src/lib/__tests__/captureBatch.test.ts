@@ -1,9 +1,13 @@
 import {
+  guessesFor,
   importLimit,
   isAddable,
+  isPicked,
   isUnsure,
+  pickType,
   roomLeft,
   sortForReview,
+  undoPick,
   IMPORT_MAX,
   type BatchItem,
 } from '../captureBatch';
@@ -62,5 +66,55 @@ describe('captureBatch', () => {
   it(`limits one import to ${IMPORT_MAX} photos or the room left`, () => {
     expect(importLimit(Infinity)).toBe(IMPORT_MAX);
     expect(importLimit(5)).toBe(5);
+  });
+
+  describe('one-tap guesses', () => {
+    const guesses = [
+      { type: 'Sweater', fabricType: 'Wool' },
+      { type: 'Hoodie', fabricType: 'Cotton' },
+      { type: 'T-Shirt', fabricType: 'Cotton' },
+    ];
+    const unsure = item('u', { guesses }, {
+      clothingType: 'Sweater', fabricType: 'Wool',
+      detectedGarmentType: 'sweater', identificationConfidence: 0.3,
+    });
+
+    it('offers guesses only for an unsure piece that has finished uploading', () => {
+      expect(guessesFor(unsure)).toEqual(guesses);
+      expect(guessesFor({ ...unsure, status: 'uploading' })).toEqual([]);
+      expect(guessesFor({ ...unsure, status: 'failed' })).toEqual([]);
+      expect(guessesFor(item('sure', { guesses }))).toEqual([]);
+    });
+
+    it('can still be added with the first guess when the question is skipped', () => {
+      expect(isAddable(unsure)).toBe(true);
+    });
+
+    it("settles the piece and keeps Ojo's own guess on record", () => {
+      const picked = pickType(unsure, 'Hoodie');
+      expect(isPicked(picked)).toBe(true);
+      expect(isUnsure(picked)).toBe(false);
+      expect(guessesFor(picked)).toEqual([]);
+      expect(picked.form).toMatchObject({
+        clothingType: 'Hoodie', fabricType: 'Cotton',
+        detectedGarmentType: 'sweater', identificationConfidence: 0.3,
+      });
+    });
+
+    it('undoes back to the original question', () => {
+      expect(undoPick(pickType(pickType(unsure, 'Hoodie'), 'Coat'))).toEqual({ ...unsure, beforePick: undefined });
+      expect(undoPick(unsure)).toBe(unsure);
+    });
+
+    it('makes a piece with no type addable once one is picked', () => {
+      const blank = item('b', {}, { clothingType: '' });
+      expect(isAddable(blank)).toBe(false);
+      expect(isAddable(pickType(blank, 'Scarf'))).toBe(true);
+    });
+
+    it('keeps a settled piece where it was in the list', () => {
+      const order = sortForReview([item('sure'), pickType(unsure, 'Hoodie'), item('u2', {}, { identificationConfidence: 0.1 })]);
+      expect(order.map(i => i.key)).toEqual(['u', 'u2', 'sure']);
+    });
   });
 });

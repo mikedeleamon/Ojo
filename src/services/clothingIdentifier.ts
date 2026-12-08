@@ -23,6 +23,7 @@ import type {
   ClothingIdentificationResult,
   ClothingIdentifierConfig,
   FabricGuess,
+  GarmentCandidate,
   GarmentType,
   RawLabel,
 } from './clothingIdentifier.types';
@@ -343,6 +344,7 @@ export async function identifyClothing(
   let topLabelText = '';
   let confidence = 0;
   const rawLabels: RawLabel[] = [];
+  let scored: GarmentCandidate[] = [];
 
   // ── Step 0: Segment once, reuse for the classifier AND colors ──
   // Previously the classifier ran on the raw photo — whatever hand,
@@ -390,6 +392,11 @@ export async function identifyClothing(
       const gIdx = argmax(garmentProbs);
       const sIdx = argmax(sleeveLogits);
 
+      scored = Array.from(garmentProbs, (p, i): GarmentCandidate => {
+        const label = GARMENT_LABELS[i] ?? 'unknown';
+        return { garmentType: label, confidence: p, fabric: GARMENT_TO_FABRIC[label] };
+      }).sort((a, b) => b.confidence - a.confidence);
+
       garmentType = GARMENT_LABELS[gIdx] ?? 'unknown';
       confidence  = garmentProbs[gIdx];
 
@@ -432,5 +439,11 @@ export async function identifyClothing(
   // ── Step 4: Fabric heuristic ──────────────────────────────────
   const fabric = GARMENT_TO_FABRIC[garmentType] ?? GARMENT_TO_FABRIC['unknown'];
 
-  return { garmentType, topLabelText, colors, fabric, confidence, rawLabels };
+  // The answer after the corrections above leads; the model's own ranking
+  // follows, so a label a correction replaced is still offered as a second guess.
+  const candidates: GarmentCandidate[] = scored.length > 0
+    ? [{ garmentType, confidence, fabric }, ...scored]
+    : [];
+
+  return { garmentType, topLabelText, colors, fabric, confidence, rawLabels, candidates };
 }

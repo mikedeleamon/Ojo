@@ -8,12 +8,15 @@
 
 import * as ImageManipulator from 'expo-image-manipulator';
 import { identifyClothing } from '../../services/clothingIdentifier';
+import { UNSURE_BELOW } from '../../lib/captureBatch';
 import type { ArticleFormData, BodyZone } from '../../types';
 import {
     TYPE_DEFAULTS,
     GARMENT_TO_FORM_TYPE,
     DETECTED_COLOR_TO_FORM,
     detectedFabricToForm,
+    typeGuesses,
+    type TypeGuess,
 } from './detection';
 
 export type Identification = Awaited<ReturnType<typeof identifyClothing>>;
@@ -39,6 +42,10 @@ export async function identifyPhoto(
     );
     return identifyClothing(cropped.uri, { confidenceThreshold: 0.35, maxColors: 3 });
 }
+
+/** The types to ask about: none when Ojo is sure, or when the model didn't run. */
+export const guessesToAsk = (result: Identification): TypeGuess[] =>
+    result.confidence < UNSURE_BELOW ? typeGuesses(result.candidates) : [];
 
 /**
  * Fold a guess into the form. Raw detection data is always stored; type,

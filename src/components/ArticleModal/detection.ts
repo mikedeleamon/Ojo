@@ -1,5 +1,5 @@
-import type { ArticleFormData } from '../../types';
-import type { GarmentType, FabricGuess } from '../../services/clothingIdentifier.types';
+import type { ArticleFormData, BodyZone } from '../../types';
+import type { GarmentCandidate, GarmentType, FabricGuess } from '../../services/clothingIdentifier.types';
 
 /**
  * Grouped clothing-type picker layout.
@@ -140,4 +140,71 @@ export function detectedFabricToForm(fabric: FabricGuess): string {
   if (t.includes('polyester')) return 'Polyester';
   if (t.includes('nylon') || t.includes('spandex') || t.includes('synthetic')) return 'Synthetic';
   return '';
+}
+
+// ─── One-tap guesses ──────────────────────────────────────────────────────────
+
+/** A closet type Ojo offers when it isn't sure, with the fabric that goes with it. */
+export interface TypeGuess {
+  type: string;
+  fabricType: string;
+}
+
+/** How many guesses an unsure piece offers. */
+export const GUESS_COUNT = 3;
+
+/**
+ * The closet types to offer, most likely first. Several model labels share one
+ * closet type (dress shirt, polo and long sleeve are all Shirt), so their scores
+ * are added together; otherwise the same type could fill all three places. The
+ * first candidate is the type the form is filled with, so it always leads.
+ */
+export function typeGuesses(candidates: readonly GarmentCandidate[], max = GUESS_COUNT): TypeGuess[] {
+  const byType = new Map<string, { score: number; fabricType: string }>();
+  for (const c of candidates) {
+    const type = GARMENT_TO_FORM_TYPE[c.garmentType];
+    if (!type) continue;
+    const seen = byType.get(type);
+    // Candidates come most likely first, so the first label's fabric stands.
+    if (seen) seen.score += c.confidence;
+    else byType.set(type, { score: c.confidence, fabricType: detectedFabricToForm(c.fabric) });
+  }
+  const lead = candidates[0] && GARMENT_TO_FORM_TYPE[candidates[0].garmentType];
+  return [...byType]
+    .sort(([a, x], [b, y]) => Number(b === lead) - Number(a === lead) || y.score - x.score)
+    .slice(0, max)
+    .map(([type, { fabricType }]) => ({ type, fabricType }));
+}
+
+/**
+ * The form with another type, and the defaults that follow from it.
+ *  - topOrBottom is always overwritten (fully derived from type).
+ *  - fabricType and gender follow the new type only while they still hold what
+ *    the previous type suggested; a value the person picked is kept.
+ *  - isAccessory + bodyZone are set for known accessories and cleared otherwise.
+ * `guesses` are the piece's one-tap guesses, whose fabrics count as suggestions.
+ */
+export function withType(
+  f: ArticleFormData,
+  type: string,
+  guesses: readonly TypeGuess[] = [],
+): ArticleFormData {
+  const next = TYPE_DEFAULTS[type] ?? {};
+  const prev = TYPE_DEFAULTS[f.clothingType] ?? {};
+  const suggestedFabric = (t: string) =>
+    guesses.find(g => g.type === t)?.fabricType || TYPE_DEFAULTS[t]?.fabricType;
+
+  const fabricIsAuto = f.fabricType === '' || f.fabricType === suggestedFabric(f.clothingType);
+  const genderIsAuto =
+    f.gender === 'Unisex' || f.gender === prev.gender || f.gender === undefined;
+
+  return {
+    ...f,
+    clothingType: type,
+    topOrBottom: next.topOrBottom ?? f.topOrBottom,
+    fabricType: fabricIsAuto ? (suggestedFabric(type) ?? '') : f.fabricType,
+    gender: genderIsAuto ? (next.gender ?? 'Unisex') : f.gender,
+    isAccessory: next.isAccessory ?? false,
+    bodyZone: next.isAccessory ? ((next.bodyZone as BodyZone) ?? f.bodyZone) : undefined,
+  };
 }

@@ -11,6 +11,7 @@
  */
 
 import type { ArticleFormData } from '../types';
+import { withType, type TypeGuess } from '../components/ArticleModal/detection';
 
 export type BatchStatus = 'waiting' | 'identifying' | 'uploading' | 'ready' | 'failed';
 
@@ -24,6 +25,10 @@ export interface BatchItem {
   height: number;
   status: BatchStatus;
   form: ArticleFormData;
+  /** Types to offer when Ojo is unsure, most likely first. */
+  guesses?: TypeGuess[];
+  /** The form before the person answered "Which is it?", so Undo can restore it. */
+  beforePick?: ArticleFormData;
   /** Set once the upload lands. */
   imageUrl?: string;
   /** Why the upload failed, in words for the person. */
@@ -40,10 +45,32 @@ export const IMPORT_MAX = 20;
  */
 export const UNSURE_BELOW = 0.5;
 
-/** A piece Ojo couldn't name, or named with little confidence. */
+/** The person has answered "Which is it?" for this piece. */
+export const isPicked = (item: BatchItem): boolean => !!item.beforePick;
+
+/** A piece Ojo couldn't name, or named with little confidence, and nobody has settled yet. */
 export const isUnsure = (item: BatchItem): boolean =>
-  !item.form.clothingType ||
-  (item.form.identificationConfidence ?? 0) < UNSURE_BELOW;
+  !isPicked(item) &&
+  (!item.form.clothingType ||
+    (item.form.identificationConfidence ?? 0) < UNSURE_BELOW);
+
+/** The types to offer for a piece: none while it's still working, or once it's settled. */
+export const guessesFor = (item: BatchItem): TypeGuess[] =>
+  item.status === 'ready' && isUnsure(item) ? item.guesses ?? [] : [];
+
+/**
+ * Settle a piece's type. Ojo's own guess and confidence stay on the form: the
+ * difference between the two is how a wrong guess is spotted later.
+ */
+export const pickType = (item: BatchItem, type: string): BatchItem => ({
+  ...item,
+  form: withType(item.form, type, item.guesses),
+  beforePick: item.beforePick ?? item.form,
+});
+
+/** Back to the question, as it was before the pick. */
+export const undoPick = (item: BatchItem): BatchItem =>
+  item.beforePick ? { ...item, form: item.beforePick, beforePick: undefined } : item;
 
 /** Whether a piece can be added: it has a type and its photo is uploaded. */
 export const isAddable = (item: BatchItem): boolean =>
@@ -55,10 +82,11 @@ export const isWorking = (item: BatchItem): boolean =>
 
 /**
  * Review order: pieces that need a look first (failed uploads, then ones Ojo
- * is unsure of), then the rest, each group in the order they were shot.
+ * is unsure of), then the rest, each group in the order they were shot. A piece
+ * keeps its place once its type is picked, so the list doesn't move mid-answer.
  */
 export const sortForReview = (items: readonly BatchItem[]): BatchItem[] => {
-  const rank = (i: BatchItem) => (i.status === 'failed' ? 0 : isUnsure(i) ? 1 : 2);
+  const rank = (i: BatchItem) => (i.status === 'failed' ? 0 : isUnsure(i) || isPicked(i) ? 1 : 2);
   return items
     .map((item, idx) => ({ item, idx }))
     .sort((a, b) => rank(a.item) - rank(b.item) || a.idx - b.idx)
