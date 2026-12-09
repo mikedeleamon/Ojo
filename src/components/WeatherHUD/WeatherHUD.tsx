@@ -1021,7 +1021,8 @@ const WeatherHUD = ({
     // lib/weather/backdropLayers is the single decision — the story-loop
     // renderer runs it too, so shared stories match what's on screen.
     const layers = weather ? backdropLayersFor(bgCondition, bgIsDay) : NO_LAYERS;
-    const isClearNightBg = layers.stars;
+    const isClearNightBg = layers.stars === 'clear';
+    const isPartlyNightBg = layers.stars === 'partly';
     const isStormBg = layers.rain === 'storm';
     const isRainBg = layers.rain === 'light';
     const isDrizzleBg = layers.rain === 'drizzle';
@@ -1679,6 +1680,41 @@ const WeatherHUD = ({
                 {/* Rides the near layer's parallax, and stops with the
                     twinkle once scrolled past SCROLL_RANGE. */}
                 <ShootingStar animate={starsAnimate} />
+            </BackdropLayer>
+
+            {/* Partly cloudy nights: a third of the same stars at about half
+                strength (STAR_SKIES), and no shooting star. Layers of their
+                own, so clearing or clouding over cross-fades. CloudDrift is
+                drawn further down, so cloud passes in front of them. */}
+            <BackdropLayer
+                visible={isPartlyNightBg && perf.backdrop}
+                scrollY={scrollY}
+                depth={0.15}
+                parallax={perf.parallax}
+            >
+                <ClearNightIconMoon
+                    fullWidth
+                    fullHeight
+                    showMoon={false}
+                    starLayer='far'
+                    starSky='partly'
+                    animate={starsAnimate}
+                />
+            </BackdropLayer>
+            <BackdropLayer
+                visible={isPartlyNightBg && perf.backdrop}
+                scrollY={scrollY}
+                depth={0.45}
+                parallax={perf.parallax}
+            >
+                <ClearNightIconMoon
+                    fullWidth
+                    fullHeight
+                    showMoon={false}
+                    starLayer='near'
+                    starSky='partly'
+                    animate={starsAnimate}
+                />
             </BackdropLayer>
 
             {/* Full-screen storm backdrop — falling rain + occasional sheet flash.

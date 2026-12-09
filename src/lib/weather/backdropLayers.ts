@@ -9,11 +9,11 @@
  */
 
 import { classifyCondition, type WeatherKind } from './conditions';
-import type { CloudCover, RainVariant } from './backdropSpec';
+import type { CloudCover, RainVariant, StarSky } from './backdropSpec';
 
 export interface BackdropLayers {
-    /** Twinkling star field (ClearNightIconMoon). */
-    stars: boolean;
+    /** Twinkling star field (ClearNightIconMoon): the full one, or the fewer, fainter stars of a partly cloudy night. */
+    stars: StarSky | null;
     /** Falling streaks (StormIconLightning), by variant. */
     rain: RainVariant | null;
     /** Sheet lightning over the rain. */
@@ -28,11 +28,11 @@ export interface BackdropLayers {
     clouds: CloudCover | null;
 }
 
-export const NO_LAYERS: BackdropLayers = { stars: false, rain: null, flash: false, flakes: null, fog: false, glare: false, clouds: null };
+export const NO_LAYERS: BackdropLayers = { stars: null, rain: null, flash: false, flakes: null, fog: false, glare: false, clouds: null };
 
 export function layersForKind(kind: WeatherKind, isDay: boolean): BackdropLayers {
     switch (kind) {
-        case 'clear':        return { ...NO_LAYERS, stars: !isDay, glare: isDay };
+        case 'clear':        return { ...NO_LAYERS, stars: isDay ? null : 'clear', glare: isDay };
         case 'sunny':
         case 'hot':          return { ...NO_LAYERS, glare: isDay };
         case 'thunderstorm': return { ...NO_LAYERS, rain: 'storm', flash: true };
@@ -41,8 +41,9 @@ export function layersForKind(kind: WeatherKind, isDay: boolean): BackdropLayers
         case 'ice':          return { ...NO_LAYERS, rain: 'sleet' };
         case 'snow':         return { ...NO_LAYERS, flakes: 'snow' };
         case 'fog':          return { ...NO_LAYERS, fog: true };
-        // Day and night: cloud is still there after dark (WeatherHUD dims it).
-        case 'partlyCloudy': return { ...NO_LAYERS, clouds: 'partly' };
+        // Day and night: cloud is still there after dark (WeatherHUD dims it),
+        // with a few faint stars behind it.
+        case 'partlyCloudy': return { ...NO_LAYERS, stars: isDay ? null : 'partly', clouds: 'partly' };
         case 'cloudy':       return { ...NO_LAYERS, clouds: 'overcast' };
         // Haze is gradient-only.
         default:             return NO_LAYERS;

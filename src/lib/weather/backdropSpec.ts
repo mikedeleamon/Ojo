@@ -313,6 +313,27 @@ export const SPARKLE_D = 'M50,0 L56,44 L100,50 L56,56 L50,100 L44,56 L0,50 L44,4
  */
 export const SPAN_RATIO = 1;
 
+/** Which night sky the stars are for: a clear one, or the gaps in a partly cloudy one. */
+export type StarSky = 'clear' | 'partly';
+
+/**
+ * How much of the field each sky shows. `keepEvery` draws every Nth seed of
+ * both tables (they run top to bottom, so what's left still covers the whole
+ * sky), and `brightness` multiplies each star's baseAlpha. Partly cloudy keeps
+ * a third of the stars at about half strength, since cloud and haze hide the
+ * rest. CloudDrift draws over them, so a passing cloud veils them further.
+ */
+export const STAR_SKIES: Readonly<Record<StarSky, { keepEvery: number; brightness: number }>> = {
+    clear: { keepEvery: 1, brightness: 1 },
+    partly: { keepEvery: 3, brightness: 0.55 },
+};
+
+/** The seeds a sky shows, from either table. */
+export function starsForSky<T extends StarSeed>(seeds: readonly T[], sky: StarSky): readonly T[] {
+    const { keepEvery } = STAR_SKIES[sky];
+    return keepEvery === 1 ? seeds : seeds.filter((_, i) => i % keepEvery === 0);
+}
+
 // ─── Shooting star ───────────────────────────────────────────────────────────
 // An occasional streak across the clear-night sky. One Animated.View holding a
 // static gradient streak, rotated to its heading and translated along it by a

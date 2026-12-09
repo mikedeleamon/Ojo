@@ -195,8 +195,10 @@ def sparkle_polygon(path: str) -> list[tuple[float, float]]:
 class StarField:
     """One pre-drawn layer per twinkle phase, plus one for the fixed stars; each frame scales their alpha."""
 
-    def __init__(self, cv: Canvas, lib: dict):
+    def __init__(self, cv: Canvas, lib: dict, sky: str):
         st = lib["spec"]["stars"]
+        # 'clear' or 'partly': how many of the stars, and how bright (STAR_SKIES).
+        keep_every, brightness = st["skies"][sky]["keepEvery"], st["skies"][sky]["brightness"]
         self.st = st
         shape = sparkle_polygon(st["sparklePath"])
         k = cv.scale * SS
@@ -208,14 +210,14 @@ class StarField:
         # Near and far are separate StarField instances in WeatherHUD, each
         # round-robining its own pool: near → FAST phases, far → SLOW.
         counters = {"near": 0, "far": 0}
-        for seed in st["seeds"]:
+        for seed in st["seeds"][::keep_every]:
             near = seed["d"] >= st["nearMinD"]
             band = "near" if near else "far"
             pool = st["fastPhaseIndices"] if near else st["slowPhaseIndices"]
             idx = pool[counters[band] % len(pool)]
             counters[band] += 1
             groups.setdefault(f"{idx}:{band}", []).append(seed)
-        groups["static"] = list(st["staticSeeds"])
+        groups["static"] = list(st["staticSeeds"][::keep_every])
 
         self.layers = []
         for key, seeds in groups.items():
@@ -225,7 +227,7 @@ class StarField:
                 span = s["d"] * st["spanRatio"]
                 left, top = s["xf"] * cv.w - span / 2, s["yf"] * cv.h - span / 2
                 pts = [((left + px / 100 * span) * k, (top + py / 100 * span) * k) for px, py in shape]
-                pen.polygon(pts, fill=(*cv.particle, round(255 * base_alpha(s["d"]))))
+                pen.polygon(pts, fill=(*cv.particle, round(255 * base_alpha(s["d"]) * brightness)))
             layer = np.asarray(img.resize((OUT_W, OUT_H), Image.BOX), np.float32)
             if key == "static":
                 self.layers.append((None, None, layer))
@@ -342,7 +344,7 @@ class LookRenderer:
         entry = lib["looks"][look]
         self.layers = entry["layers"]
         self.base = vertical_gradient(entry["gradient"])
-        self.stars = StarField(self.cv, lib) if self.layers["stars"] else None
+        self.stars = StarField(self.cv, lib, self.layers["stars"]) if self.layers["stars"] else None
         self.fog = FogField(self.cv, lib) if self.layers["fog"] else None
         self.glare = SunGlare(self.cv, lib) if self.layers.get("glare") else None
 
@@ -357,6 +359,7 @@ class LookRenderer:
             out = self.glare.composite(out, t)
         if self.stars:
             self.stars.composite(out, t)
+        if self.layers["stars"] == "clear":
             streak = Image.new("RGBA", (OUT_W * SS, OUT_H * SS), (0, 0, 0, 0))
             if draw_shooting_star(ImageDraw.Draw(streak), self.cv, self.lib, t):
                 p = np.asarray(streak.resize((OUT_W, OUT_H), Image.BOX), np.float32)
@@ -392,7 +395,7 @@ def render_loop(lib: dict, look: str, out: Path, poster: Path | None = None,
     if frames_only:
         out.mkdir(parents=True, exist_ok=True)
         picks = {0, total // 2} | {round(s * FPS) + 3 for s in FLASH_AT_S if r.layers["flash"]}
-        if r.layers["stars"]:
+        if r.layers["stars"] == "clear":
             shot = lib["spec"]["shootingStar"]
             picks.add(round((shot["story"]["atMs"] + shot["ms"] * 0.3) * FPS / 1000))
         picks = sorted(picks)

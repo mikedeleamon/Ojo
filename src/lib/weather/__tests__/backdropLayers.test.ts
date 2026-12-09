@@ -2,7 +2,7 @@ import { backdropLayersFor, NO_LAYERS } from '../backdropLayers';
 
 describe('backdropLayersFor', () => {
     it('keeps the four layers the app already had', () => {
-        expect(backdropLayersFor('Clear', false)).toEqual({ ...NO_LAYERS, stars: true });
+        expect(backdropLayersFor('Clear', false)).toEqual({ ...NO_LAYERS, stars: 'clear' });
         expect(backdropLayersFor('Thunderstorms', true)).toEqual({ ...NO_LAYERS, rain: 'storm', flash: true });
         expect(backdropLayersFor('Rain', true)).toEqual({ ...NO_LAYERS, rain: 'light' });
         expect(backdropLayersFor('Drizzle', false)).toEqual({ ...NO_LAYERS, rain: 'drizzle' });
@@ -26,12 +26,17 @@ describe('backdropLayersFor', () => {
 
     it('drifts cloud over partly cloudy and overcast skies, day and night', () => {
         for (const isDay of [true, false]) {
-            expect(backdropLayersFor('Partly cloudy', isDay)).toEqual({ ...NO_LAYERS, clouds: 'partly' });
+            expect(backdropLayersFor('Partly cloudy', isDay).clouds).toBe('partly');
             expect(backdropLayersFor('Cloudy', isDay)).toEqual({ ...NO_LAYERS, clouds: 'overcast' });
             expect(backdropLayersFor('Mostly cloudy', isDay)).toEqual({ ...NO_LAYERS, clouds: 'overcast' });
         }
         expect(backdropLayersFor('Clear', true).clouds).toBeNull();
         expect(backdropLayersFor('Rain', true).clouds).toBeNull();
+    });
+
+    it('puts the faint stars behind a partly cloudy night, and none behind its day', () => {
+        expect(backdropLayersFor('Partly cloudy', false)).toEqual({ ...NO_LAYERS, stars: 'partly', clouds: 'partly' });
+        expect(backdropLayersFor('Partly cloudy', true)).toEqual({ ...NO_LAYERS, clouds: 'partly' });
     });
 
     it('leaves haze gradient-only', () => {

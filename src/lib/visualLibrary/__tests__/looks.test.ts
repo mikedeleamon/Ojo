@@ -38,12 +38,13 @@ describe('backdrop looks', () => {
         expect(new Set(fingerprints).size).toBe(ALL_LOOKS.length);
     });
 
-    it('turns stars on for sky stages once the sun is down', () => {
-        const starry = ALL_LOOKS.filter((look) => {
+    it('turns stars on for sky stages once the sun is down, and faint ones for a partly cloudy night', () => {
+        const withStars = (sky: 'clear' | 'partly') => ALL_LOOKS.filter((look) => {
             const r = recipeFor(look);
-            return backdropLayersFor(r.condition, r.isDayTime).stars;
+            return backdropLayersFor(r.condition, r.isDayTime).stars === sky;
         });
-        expect([...starry].sort()).toEqual([
+        expect(withStars('partly')).toEqual(['partlyCloudy.night']);
+        expect(withStars('clear').sort()).toEqual([
             'sky.afterglow', 'sky.blueHour', 'sky.clearNight', 'sky.dawn',
             'sky.dawnAfterglow', 'sky.dawnBlue', 'sky.sunset',
         ]);

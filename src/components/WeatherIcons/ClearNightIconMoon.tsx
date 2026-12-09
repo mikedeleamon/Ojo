@@ -16,10 +16,13 @@ import {
     SPAN_RATIO,
     SPARKLE_D,
     STAR_SEEDS,
+    STAR_SKIES,
     STATIC_STAR_SEEDS,
     TWINKLE_MIN_FAR,
     TWINKLE_MIN_NEAR,
     baseAlpha,
+    starsForSky,
+    type StarSky,
 } from '../../lib/weather/backdropSpec';
 
 // ─── Moon geometry ────────────────────────────────────────────────────────────
@@ -158,6 +161,7 @@ function makeStar(
     width: number,
     height: number,
     color: string,
+    brightness: number,
 ): Star {
     const span = d * SPAN_RATIO;
     return {
@@ -169,7 +173,7 @@ function makeStar(
             height: span,
         },
         span,
-        fill: withAlpha(color, baseAlpha(d)),
+        fill: withAlpha(color, baseAlpha(d) * brightness),
     };
 }
 
@@ -232,34 +236,36 @@ interface StarFieldProps {
     animate: boolean;
     /** Restrict the field to one depth band. Omit to render every seed. */
     layer?: StarLayer;
+    sky: StarSky;
 }
 
-function StarField({ width, height, color, animate, layer }: StarFieldProps) {
+function StarField({ width, height, color, animate, layer, sky }: StarFieldProps) {
+    const { brightness } = STAR_SKIES[sky];
     // progress[i] resting at 0 maps to full opacity below, so a non-animating
     // field renders as a still sky rather than a dimmed one.
     const progress = useTwinkleProgress(animate);
 
     const twinkling = useMemo(() => {
-        const seeds = seedsForLayer(STAR_SEEDS, layer);
+        const seeds = seedsForLayer(starsForSky(STAR_SEEDS, sky), layer);
         let fast = 0;
         let slow = 0;
         return seeds.map((seed) => {
-            const star = makeStar(seed.xf, seed.yf, seed.d, width, height, color);
+            const star = makeStar(seed.xf, seed.yf, seed.d, width, height, color, brightness);
             const near = seed.d >= NEAR_MIN_D;
             const pool = near ? FAST_PHASE_INDICES : SLOW_PHASE_INDICES;
             const phaseIndex = pool[(near ? fast++ : slow++) % pool.length];
             const range = near ? TWINKLE_RANGE_NEAR : TWINKLE_RANGE_FAR;
             return { star, opacity: progress[phaseIndex].interpolate(range) };
         });
-    }, [width, height, color, layer, progress]);
+    }, [width, height, color, layer, sky, brightness, progress]);
 
     // Plain Views: no animated node, no opacity binding, nothing per-frame.
     const fixed = useMemo(
         () =>
-            seedsForLayer(STATIC_STAR_SEEDS, layer).map((seed) =>
-                makeStar(seed.xf, seed.yf, seed.d, width, height, color),
+            seedsForLayer(starsForSky(STATIC_STAR_SEEDS, sky), layer).map((seed) =>
+                makeStar(seed.xf, seed.yf, seed.d, width, height, color, brightness),
             ),
-        [width, height, color, layer],
+        [width, height, color, layer, sky, brightness],
     );
 
     return (
@@ -329,6 +335,8 @@ interface ClearNightIconProps {
      * which is what every non-full-screen caller wants.
      */
     starLayer?: StarLayer;
+    /** 'partly' draws the fewer, fainter stars of a partly cloudy night (STAR_SKIES). Default 'clear', the full field. */
+    starSky?: StarSky;
     decorative?: boolean;
 }
 
@@ -343,6 +351,7 @@ export default function ClearNightIcon({
     moonPhase,
     mirrorDisc = false,
     starLayer,
+    starSky = 'clear',
     decorative = false,
 }: ClearNightIconProps) {
     const reduceMotion = useReduceMotion();
@@ -402,6 +411,7 @@ export default function ClearNightIcon({
                     color={color}
                     animate={animateStars}
                     layer={starLayer}
+                    sky={starSky}
                 />
             )}
         </View>

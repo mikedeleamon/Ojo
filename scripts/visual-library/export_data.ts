@@ -92,6 +92,7 @@ const library = {
       maxD: spec.STAR_MAX_D,
       sparklePath: spec.SPARKLE_D,
       spanRatio: spec.SPAN_RATIO,
+      skies: spec.STAR_SKIES,
     },
     shootingStar: spec.SHOOTING_STAR,
     sunGlare: spec.SUN_GLARE,
