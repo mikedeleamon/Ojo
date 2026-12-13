@@ -75,6 +75,13 @@ export {
 // Fabrics that typically require dry-cleaning (used in care notes).
 const DRY_CLEAN_FABRICS = new Set(['Silk', 'Wool']);
 
+// Fabrics the card warns about when it's wet (used in care notes, and to keep
+// accessories made of them off a wet day's outfit).
+const RAIN_FRAGILE: Record<string, string> = {
+  Silk:  'damaged by water and may stain permanently',
+  Linen: 'prone to water marks and heavy wrinkling when wet',
+};
+
 const FABRIC_WEATHER: Record<string, Record<WeatherBucket, number>> = {
   Cotton:    { hot: 0.90, warm: 0.80, cool: 0.60, cold: 0.30, freezing: 0.10 },
   Linen:     { hot: 1.00, warm: 0.90, cool: 0.50, cold: 0.15, freezing: 0.05 },
@@ -815,10 +822,6 @@ const buildNotes = (
 
   // ── Fabric care warnings (rain-sensitive items) ────────────────────────
   if (ctx.precipIntensity !== 'none') {
-    const RAIN_FRAGILE: Record<string, string> = {
-      Silk:   'damaged by water and may stain permanently',
-      Linen:  'prone to water marks and heavy wrinkling when wet',
-    };
     for (const slot of slots) {
       const fabric = slot.article.fabricType ?? '';
       const warning = RAIN_FRAGILE[fabric];
@@ -1379,8 +1382,12 @@ export const generateOutfits = (
   // ── Phase 5: Accessories, then notes → OutfitResult[] ─────────────────────
 
   const accessoryCtx: AccessoryContext = { bucket, uvHigh, precipIntensity, settings, recentlyWorn, profile };
+  // In rain or snow, never add a piece the card would then warn about, even
+  // when the cold calls for one: a silk scarf stays home.
+  const wet = precipIntensity !== 'none' || isSnowing;
+  const wearable = wet ? accessories.filter(a => !RAIN_FRAGILE[a.fabricType ?? '']) : accessories;
   const finished = topList.map(combo =>
-    withAccessories(combo, accessories, combo.mood ? [combo.mood] : styleList, accessoryCtx));
+    withAccessories(combo, wearable, combo.mood ? [combo.mood] : styleList, accessoryCtx));
 
   const notesCtx = buildNotesContext(weather, { bucket, precipIntensity, windMph, uvHigh, uvIndexText, isSnowing }, settings, layeringCtx, byRole);
   const gaps = buildGaps(notesCtx);

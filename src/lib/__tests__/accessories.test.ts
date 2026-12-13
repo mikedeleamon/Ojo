@@ -72,6 +72,22 @@ describe('accessories the weather needs', () => {
     for (const r of run(all, weather(20, { uv: 'High' }))) expect(ids(r).sort()).toEqual(['Cap', 'Gloves', 'Scarf']);
   });
 
+  it('leaves silk and linen accessories at home in rain or snow', () => {
+    const silk  = a('Scarf', 'Grey', 'Silk', 'SilkScarf');
+    const linen = a('Hat', 'Beige', 'Linen', 'LinenHat');
+    const snow  = { ...weather(18, { precip1hr: 0.05 }), WeatherText: 'Snow', PrecipitationType: 'Snow' };
+    for (const w of [snow, weather(72, { precip1hr: 0.05 }), weather(92, { uv: 'Very High', precip1hr: 0.05 })]) {
+      for (const r of run([silk, linen, GLOVES], w)) {
+        expect(ids(r)).not.toContain('SilkScarf');
+        expect(ids(r)).not.toContain('LinenHat');
+        expect(r.notes.join(' ')).not.toMatch(/damaged by water|water marks/);
+      }
+    }
+    // The cold still gets a wool scarf, and a dry day can still use the silk one.
+    for (const r of run([silk, SCARF], snow)) expect(ids(r)).toEqual(['Scarf']);
+    for (const r of run([silk], weather(18))) expect(ids(r)).toEqual(['SilkScarf']);
+  });
+
   it('leaves winter pieces at home on a warm day', () => {
     for (const r of run([SCARF, GLOVES, BEANIE], weather(70))) expect(ids(r)).toEqual([]);
   });
