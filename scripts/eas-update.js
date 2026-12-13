@@ -3,7 +3,7 @@
  * Publish an over-the-air update with the same EXPO_PUBLIC_* values the store
  * build was made with.
  *
- *   npm run update -- <profile> "<message>" [--rollout <percent>] [--dry-run]
+ *   npm run update -- <profile> "<message>" [--rollout <percent>] [--platform ios|android|all] [--dry-run]
  *
  * Why not plain `eas update`: it bundles with whatever is in the local .env,
  * which points at dev services and holds the RevenueCat *test* key. An update
@@ -19,6 +19,11 @@
  *      profile's channel, then uploads its source maps to Sentry.
  *
  * --dry-run stops after step 2.
+ *
+ * --platform defaults to ios, so iOS publishes exactly as it always has. Pass
+ * android or all once Android builds are in people's hands. Android needs the
+ * profile's EXPO_PUBLIC_REVENUECAT_ANDROID_KEY (the goog_ key): without it the
+ * app has no store, so the free limits are off and Pro is free.
  */
 const { spawnSync } = require('child_process');
 const fs = require('fs');
@@ -40,19 +45,23 @@ const run = (cmd, args, env) => {
 
 const parseArgs = () => {
   const args = process.argv.slice(2);
-  const flags = { rollout: null, dryRun: false };
+  const flags = { rollout: null, dryRun: false, platform: 'ios' };
   const positional = [];
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--dry-run') flags.dryRun = true;
     else if (args[i] === '--rollout') flags.rollout = args[++i];
+    else if (args[i] === '--platform') flags.platform = args[++i];
     else positional.push(args[i]);
   }
   const [profile, message] = positional;
   if (!profile || !message) {
-    fail('usage: npm run update -- <profile> "<message>" [--rollout <percent>] [--dry-run]');
+    fail('usage: npm run update -- <profile> "<message>" [--rollout <percent>] [--platform ios|android|all] [--dry-run]');
   }
   if (flags.rollout !== null && !/^([1-9][0-9]?|100)$/.test(flags.rollout)) {
     fail('--rollout must be a whole number from 1 to 100');
+  }
+  if (!['ios', 'android', 'all'].includes(flags.platform)) {
+    fail('--platform must be ios, android or all');
   }
   return { profile, message, ...flags };
 };
@@ -84,13 +93,16 @@ const bundleText = () => {
 };
 
 const main = () => {
-  const { profile, message, rollout, dryRun } = parseArgs();
+  const { profile, message, rollout, dryRun, platform } = parseArgs();
 
   const eas = JSON.parse(fs.readFileSync(path.join(ROOT, 'eas.json'), 'utf8'));
   const build = eas.build?.[profile];
   if (!build) fail(`eas.json has no build profile "${profile}"`);
   if (!build.channel) fail(`build profile "${profile}" has no channel`);
   const profileEnv = build.env ?? {};
+  if (platform !== 'ios' && !profileEnv.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY) {
+    fail(`build profile "${profile}" has no EXPO_PUBLIC_REVENUECAT_ANDROID_KEY; an Android update without it ships with no store (Pro free)`);
+  }
 
   const env = { ...process.env };
   for (const key of Object.keys(env)) {
@@ -102,7 +114,7 @@ const main = () => {
   // already inlined, so without it a dev session's values can survive into
   // this bundle even though the environment is right.
   fs.rmSync(DIST, { recursive: true, force: true });
-  run('npx', ['expo', 'export', '--platform', 'ios', '--output-dir', 'dist', '--source-maps', '--clear'], env);
+  run('npx', ['expo', 'export', '--platform', platform, '--output-dir', 'dist', '--source-maps', '--clear'], env);
 
   const bundle = bundleText();
   const missing = Object.entries(profileEnv)
@@ -126,7 +138,7 @@ const main = () => {
   const updateArgs = [
     'eas-cli', 'update',
     '--channel', build.channel,
-    '--platform', 'ios',
+    '--platform', platform,
     '--message', message,
     '--skip-bundler',
     '--input-dir', 'dist',
