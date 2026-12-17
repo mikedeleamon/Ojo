@@ -27,9 +27,9 @@ const DEV_FORCE_PRO = __DEV__ && process.env.EXPO_PUBLIC_DEV_FORCE_PRO === '1';
 interface PurchasesState {
   isReady: boolean;
   /** False until a RevenueCat API key is set — see API_KEY above. Screens
-   *  that render RevenueCatUI components must check this first: rendering
-   *  them unconfigured throws the SDK's own raw "Purchases has not been
-   *  configured" error instead of anything user-facing. */
+   *  that call the SDK must check this first: calling it unconfigured throws
+   *  the SDK's own raw "Purchases has not been configured" error instead of
+   *  anything user-facing. */
   isConfigured: boolean;
   isPro: boolean;
 }
