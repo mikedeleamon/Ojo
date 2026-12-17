@@ -17,6 +17,10 @@
     },
     "ios": {
       "supportsTablet": false,
+      "icon": {
+        "light": "./assets/ojo_app_icon@1x.png",
+        "tinted": "./assets/ojo_app_icon_tinted@1x.png"
+      },
       "bundleIdentifier": "com.ojostudio.ojo",
       "usesAppleSignIn": true,
       "infoPlist": {
