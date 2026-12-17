@@ -1,0 +1,6 @@
+{
+  "name": "ojo-tab-bar-shrink",
+  "version": "1.0.0",
+  "description": "Local Expo module that shrinks the iPhone tab bar slightly while a page scrolls down.",
+  "private": true
+}
