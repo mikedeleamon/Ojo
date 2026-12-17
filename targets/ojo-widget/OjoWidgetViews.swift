@@ -145,23 +145,29 @@ struct ThumbView: View {
   @Environment(\.widgetRenderingMode) private var renderingMode
 
   var body: some View {
-    ZStack {
-      if let ui = loadedImage {
-        Image(uiImage: ui)
-          .resizable()
-          .aspectRatio(contentMode: .fill)
-      } else {
-        Rectangle()
-          .fill(Color.white.opacity(0.16))
-          .overlay(
-            Image(systemName: "tshirt.fill")
-              .font(.system(size: 15))
-              .foregroundStyle(.white.opacity(0.7))
-              .widgetAccentable()
-          )
+    // The tile is exactly the box it is offered; the photo is drawn over that box
+    // and cropped to it, so its own shape can never change the layout. Sizing
+    // the tile from a `.fill` image instead lets a tall photo report a taller
+    // tile than it was offered, which pushes the large widget's header and
+    // footer off both edges.
+    Color.clear
+      .overlay {
+        if let ui = loadedImage {
+          Image(uiImage: ui)
+            .resizable()
+            .aspectRatio(contentMode: .fill)
+        } else {
+          Rectangle()
+            .fill(Color.white.opacity(0.16))
+            .overlay(
+              Image(systemName: "tshirt.fill")
+                .font(.system(size: 15))
+                .foregroundStyle(.white.opacity(0.7))
+                .widgetAccentable()
+            )
+        }
       }
-    }
-    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+      .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
   }
 
   private var loadedImage: UIImage? {
