@@ -2,7 +2,7 @@
   "expo": {
     "name": "Ojo",
     "slug": "ojo",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "scheme": "ojo",
     "orientation": "portrait",
     "icon": "./assets/ojo_app_icon@1x.png",
