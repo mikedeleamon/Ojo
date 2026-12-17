@@ -14,8 +14,8 @@ import { spacing, radius, fonts, fontSizes, fontWeights } from '../../theme/toke
 import { useTheme } from '../../theme/ThemeContext';
 import type { ViewRef } from '../../types/nativeRefs';
 import { usePaneOverlay } from '../../hooks/usePaneOverlay';
-import { useSideRail } from '../../hooks/useSideRail';
 import { useSideColumnBack } from '../../hooks/useSideColumnBack';
+import { PageTitleHeader } from '../../components/layout/PageTitleHeader';
 
 interface Props {
     onLogout?: () => void;
@@ -32,22 +32,6 @@ export default function SettingsScreen({ onLogout, embedded = false, activeRoute
     const { isPro, isReady, isConfigured } = usePurchases();
     const styles = useMemo(() => StyleSheet.create({
         root: { flex: 1, backgroundColor: colors.bgDefault },
-        header: {
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 4,
-            padding: spacing.md,
-            paddingBottom: 12,
-            borderBottomWidth: 1,
-            borderBottomColor: colors.glassBorder,
-        },
-        backBtn: { padding: 4 },
-        backArrow: { fontSize: 28, lineHeight: 32 },
-        title: {
-            fontFamily: 'DMSerifDisplay',
-            fontSize: 28,
-            color: colors.textPrimary,
-        },
         content: {
             padding: spacing.md,
             gap: spacing.lg,
@@ -135,7 +119,6 @@ export default function SettingsScreen({ onLogout, embedded = false, activeRoute
     // iPhone Duo: the back button lives in the side column with the other page
     // buttons. Embedded beside a page, the list isn't a Stack screen of its own,
     // so the account layout puts a Home item on that page's header instead.
-    const sideRail = useSideRail();
     const sideColumnBack = useMemo(
         () => (embedded ? null : { label: 'Back', onPress: () => nav.goBack(), tintColor: colors.textPrimary }),
         [embedded, nav, colors.textPrimary],
@@ -219,19 +202,10 @@ export default function SettingsScreen({ onLogout, embedded = false, activeRoute
             style={styles.root}
             edges={embedded ? ['top', 'left', 'bottom'] : undefined}
         >
-            <View style={styles.header}>
-                {!sideRail && (
-                <Pressable
-                    onPress={() => (embedded ? router.navigate('/(tabs)') : nav.goBack())}
-                    style={styles.backBtn}
-                    accessibilityLabel='Go to Home'
-                    accessibilityRole="button"
-                >
-                    <Text style={[styles.backArrow, { color: colors.textPrimary }]}>‹</Text>
-                </Pressable>
-                )}
-                <Text style={styles.title}>Account</Text>
-            </View>
+            <PageTitleHeader
+                title='Account'
+                onBack={() => (embedded ? router.navigate('/(tabs)') : nav.goBack())}
+            />
 
             {showBody ? (
                 <ScrollView contentContainerStyle={styles.content}>

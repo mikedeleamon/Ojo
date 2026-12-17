@@ -23,6 +23,8 @@ import { useActiveLocation } from '../../../context/ActiveLocationContext';
 import { useAppNavigation } from '../../../hooks/useAppNavigation';
 import { useDeferredMount } from '../../../hooks/useDeferredMount';
 import { useFoldColumns } from '../../../hooks/useFoldColumns';
+import { useSideColumnBack } from '../../../hooks/useSideColumnBack';
+import { PageTitleHeader } from '../../../components/layout/PageTitleHeader';
 import {
   spacing,
   radius,
@@ -218,6 +220,13 @@ export default function LocationsScreen() {
   const { activeId, setActiveId } = useActiveLocation();
   const nav = useAppNavigation();
 
+  // iPhone Duo: Back lives in the side column with the other page buttons.
+  const sideColumnBack = useMemo(
+    () => ({ label: 'Back', onPress: () => nav.goBack(), tintColor: colors.textPrimary }),
+    [nav, colors.textPrimary],
+  );
+  useSideColumnBack(sideColumnBack);
+
   const savedLocations = settings.savedLocations ?? [];
   const isMetric = settings.temperatureScale === 'Metric';
   // The destination rows are native-glass + gradient + animated-icon heavy; mount
@@ -364,11 +373,11 @@ export default function LocationsScreen() {
     );
   };
 
-  // 'right' keeps the list and its intro clear of the iPhone Duo's side column
-  // (clock, Wi-Fi, camera), on the cover and beside the settings list unfolded.
-  // The right inset is 0 on a regular iPhone, so nothing moves there.
+  // All edges: the header is part of the page, and the right one keeps it clear
+  // of the iPhone Duo's side column (clock, Wi-Fi, camera).
   return (
-    <SafeAreaView style={st.root} edges={['bottom', 'right']}>
+    <SafeAreaView style={st.root}>
+      <PageTitleHeader title='Locations' onBack={() => nav.goBack()} />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}

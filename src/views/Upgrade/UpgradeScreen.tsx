@@ -96,8 +96,7 @@ import { useSideRail } from '../../hooks/useSideRail';
 // (render-header-icons.py).
 const CLOSE_GLYPH = require('../../../assets/images/ojo_header_close.png');
 const CLOSE_GLYPH_TINT = 'rgba(255,255,255,0.85)';
-// The header exists only to carry that item. The account stack's shared header
-// options are undone here so nothing else of it shows.
+// The header exists only to carry that item, so nothing else of it shows.
 const SIDE_COLUMN_HEADER = {
     headerShown: true,
     headerTransparent: true,

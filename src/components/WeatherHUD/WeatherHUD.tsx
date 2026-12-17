@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { useFocusEffect } from 'expo-router';
 import { useIsFocused } from 'expo-router';
 import {
     ScrollView,
@@ -818,17 +817,10 @@ const WeatherHUD = ({
         scrollRef.current?.scrollTo({ x: 0, y: 0, animated: true });
     }, [scrollRef]);
 
-    // NativeTabs resets scroll automatically on tab switches (UITabBarController
-    // detaches the view). For push-route returns (e.g. Settings), the component
-    // stays mounted so we need an explicit reset. We zero out the shared value
-    // first so useAnimatedReaction hides the pill before the view moves —
-    // no FadeOut fires because we also removed the exiting animation on the pill.
-    useFocusEffect(useCallback(() => {
-        scrollY.value = 0;
-        scrollRef.current?.scrollTo({ x: 0, y: 0, animated: false });
-        cardScrollRef.current?.scrollTo({ x: 0, y: 0, animated: false });
-    }, [scrollRef, scrollY]));
-
+    // Coming back from Settings or Locations leaves the page where it was. A
+    // reset on focus runs only after the swipe back has finished, so it shows as
+    // a jump to the top. A different city still starts at the top: MainPage keys
+    // this component on it.
 
     // Bridges scroll position → JS-side visibility flag so the GlassCard pill is
     // conditionally MOUNTED (not just faded). This matters: iOS only samples a
@@ -1281,7 +1273,7 @@ const WeatherHUD = ({
                         onPress={() =>
                             onOpenLocations
                                 ? onOpenLocations()
-                                : nav.push('/account/locations')
+                                : nav.push('/locations')
                         }
                         accessibilityRole='button'
                         accessibilityLabel='Change city'

@@ -1,42 +1,64 @@
-import { Pressable, View } from 'react-native';
-import { Svg, Path } from 'react-native-svg';
+import { useCallback, useMemo, type ReactNode } from 'react';
+import { View } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import SettingsScreen from '../../src/features/settings/SettingsScreen';
+import { PageTitleHeader } from '../../src/components/layout/PageTitleHeader';
 import { useFoldLayout } from '../../src/context/FoldLayoutContext';
 import { useAuth } from '../../src/context/AuthContext';
 import { useTheme } from '../../src/theme/ThemeContext';
-import { useSideRail } from '../../src/hooks/useSideRail';
-
-function AccountBackButton({ color }: { color: string }) {
-    const router = useRouter();
-    return (
-        <Pressable
-            onPress={() =>
-                router.canGoBack() ? router.back() : router.replace('/account')
-            }
-            hitSlop={12}
-            style={{ paddingRight: 12, paddingVertical: 4 }}
-            accessibilityRole='button'
-            accessibilityLabel='Go back'
-        >
-            <Svg
-                width={22}
-                height={22}
-                viewBox='0 0 24 24'
-                fill='none'
-                stroke={color}
-                strokeWidth={2.5}
-                strokeLinecap='round'
-                strokeLinejoin='round'
-            >
-                <Path d='M15 6l-6 6 6 6' />
-            </Svg>
-        </Pressable>
-    );
-}
+import { useSideColumnBack, type SideColumnBack } from '../../src/hooks/useSideColumnBack';
 
 // These run full screen in every layout, and lay themselves out in two panes.
-const FULL_SCREEN_ROUTES = new Set(['recap', 'upgrade', 'locations']);
+const FULL_SCREEN_ROUTES = new Set(['recap', 'upgrade']);
+
+// The pages that wear Account's header. Recap and Ojo Pro draw their own.
+const PAGE_TITLES: Record<string, string> = {
+    profile: 'Profile',
+    password: 'Password',
+    history: 'Wear Calendar',
+    preferences: 'Style Preferences',
+    location: 'Default City',
+    'price-backfill': 'Add Prices',
+    notifications: 'Notifications',
+    'trip-mode': 'Trip Mode',
+    permissions: 'Permissions',
+    'data-usage': 'Data Usage',
+    legal: 'Legal',
+};
+
+/**
+ * One page inside Account, under the same header as Account itself. `beside` is
+ * true when the settings list is showing next to the page, where there's nothing
+ * to go back to.
+ */
+function AccountPage({ title, beside, children }: { title: string; beside: boolean; children: ReactNode }) {
+    const { colors } = useTheme();
+    const router = useRouter();
+    // Falls back to /account when there's nothing to pop: Insights pushes
+    // price-backfill from outside this stack.
+    const goBack = useCallback(
+        () => (router.canGoBack() ? router.back() : router.replace('/account')),
+        [router],
+    );
+    // iPhone Duo: the button is in the side column. Beside the list it takes you
+    // Home instead, since the list's own Home button is hidden there.
+    const sideColumnItem = useMemo<SideColumnBack>(
+        () => beside
+            ? { label: 'Home', kind: 'home', onPress: () => router.navigate('/(tabs)'), tintColor: colors.textPrimary }
+            : { label: 'Back', onPress: goBack, tintColor: colors.textPrimary },
+        [beside, goBack, router, colors.textPrimary],
+    );
+    useSideColumnBack(sideColumnItem);
+
+    return (
+        // The pages inside leave the top edge to this.
+        <SafeAreaView style={{ flex: 1, backgroundColor: colors.bgDefault }} edges={['top', 'left', 'right']}>
+            <PageTitleHeader title={title} onBack={beside ? undefined : goBack} backLabel='Go back' />
+            <View style={{ flex: 1 }}>{children}</View>
+        </SafeAreaView>
+    );
+}
 
 export default function AccountLayout() {
     const { colors } = useTheme();
@@ -48,48 +70,6 @@ export default function AccountLayout() {
     // right, so a row opens beside the list. The stack keeps its place in the
     // tree (by key), which means folding can't remount it and lose a form.
     const showList = fold.mode === 'two-pane' && fold.axis === 'row' && !FULL_SCREEN_ROUTES.has(route);
-    // iPhone Duo: the back button is a native nav-bar item, which iOS places in
-    // the side column with the other page buttons (Duo HIG). Beside the list
-    // there's nothing to go back to, so the item takes you Home instead (the
-    // list's own Home button is hidden on the Duo; see SettingsScreen).
-    const sideRail = useSideRail();
-    const router = useRouter();
-
-    const subScreen = {
-        headerShown: true,
-        headerStyle: { backgroundColor: colors.bgDefault },
-        headerTintColor: colors.textPrimary,
-        headerShadowVisible: false,
-        // Custom chevron rather than the native default: headerBackVisible has no
-        // effect when a screen is pushed directly from outside this stack (e.g.
-        // Insights -> price-backfill, Main -> locations), which makes it screen #1
-        // of this navigator's own history and hides the native back button. This
-        // renders unconditionally and falls back to /account when there's nothing
-        // to pop.
-        // Beside the list there's nothing to go back to.
-        headerLeft: showList || sideRail ? undefined : () => <AccountBackButton color={colors.textPrimary} />,
-        headerBackVisible: showList || sideRail ? false : undefined,
-        unstable_headerLeftItems: sideRail
-            ? () => [
-                  showList
-                      ? {
-                            type: 'button' as const,
-                            label: 'Home',
-                            icon: { type: 'sfSymbol' as const, name: 'house' as const },
-                            tintColor: colors.textPrimary,
-                            onPress: () => router.navigate('/(tabs)'),
-                        }
-                      : {
-                            type: 'button' as const,
-                            label: 'Back',
-                            icon: { type: 'sfSymbol' as const, name: 'chevron.left' as const },
-                            tintColor: colors.textPrimary,
-                            onPress: () =>
-                                router.canGoBack() ? router.back() : router.replace('/account'),
-                        },
-              ]
-            : undefined,
-    };
 
     return (
         <View style={{ flex: 1, flexDirection: showList ? 'row' : 'column', backgroundColor: colors.bgDefault }}>
@@ -99,65 +79,16 @@ export default function AccountLayout() {
             </View>
         )}
         <View key='stack' style={{ flex: 1 }}>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bgDefault } }}>
+        <Stack
+            screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bgDefault } }}
+            screenLayout={({ children, route: screen }) => {
+                const title = PAGE_TITLES[screen.name];
+                return title
+                    ? <AccountPage title={title} beside={showList}>{children}</AccountPage>
+                    : children;
+            }}
+        >
             <Stack.Screen name='index' />
-            <Stack.Screen
-                name='profile'
-                options={{ ...subScreen, title: 'Profile' }}
-            />
-            <Stack.Screen
-                name='upgrade'
-                options={{ ...subScreen, title: 'Ojo Pro' }}
-            />
-            <Stack.Screen
-                name='password'
-                options={{ ...subScreen, title: 'Password' }}
-            />
-            <Stack.Screen
-                name='history'
-                options={{ ...subScreen, title: 'Wear Calendar' }}
-            />
-            {/* Recap ships its own always-dark masthead + nav row (redesign). */}
-            <Stack.Screen
-                name='recap'
-                options={{ headerShown: false }}
-            />
-            <Stack.Screen
-                name='preferences'
-                options={{ ...subScreen, title: 'Style Preferences' }}
-            />
-            <Stack.Screen
-                name='location'
-                options={{ ...subScreen, title: 'Default City' }}
-            />
-            <Stack.Screen
-                name='locations'
-                options={{ ...subScreen, title: 'Locations' }}
-            />
-            <Stack.Screen
-                name='price-backfill'
-                options={{ ...subScreen, title: 'Add Prices' }}
-            />
-            <Stack.Screen
-                name='notifications'
-                options={{ ...subScreen, title: 'Notifications' }}
-            />
-            <Stack.Screen
-                name='trip-mode'
-                options={{ ...subScreen, title: 'Trip Mode' }}
-            />
-            <Stack.Screen
-                name='permissions'
-                options={{ ...subScreen, title: 'Permissions' }}
-            />
-            <Stack.Screen
-                name='data-usage'
-                options={{ ...subScreen, title: 'Data Usage' }}
-            />
-            <Stack.Screen
-                name='legal'
-                options={{ ...subScreen, title: 'Legal' }}
-            />
         </Stack>
         </View>
         </View>

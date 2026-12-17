@@ -208,7 +208,7 @@ export default function MainPage() {
     }
   }, [activeId, gpsLocation]);
 
-  const openLocations = useCallback(() => nav.push('/account/locations'), [nav]);
+  const openLocations = useCallback(() => nav.push('/locations'), [nav]);
   const openSettings = useCallback(() => nav.push('/account'), [nav]);
 
   // iPhone Duo: Location and Settings become native nav-bar items, which iOS

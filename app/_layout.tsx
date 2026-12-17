@@ -249,6 +249,16 @@ export default Sentry.wrap(function RootLayout() {
                                 gestureEnabled: false,
                               }}
                             />
+                            {/* Locations opens from Home's button on the left,
+                                so it comes in from that side, and swipes back
+                                out to it. */}
+                            <Stack.Screen
+                              name="locations"
+                              options={{
+                                animation: 'slide_from_left',
+                                animationMatchesGesture: true,
+                              }}
+                            />
                           </Stack>
                         </AuthGate>
                       </ConfirmProvider>
