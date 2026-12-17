@@ -1,11 +1,9 @@
 /**
- * TomorrowCard — "Tonight and tomorrow", under today's outfit from 5 PM.
- *
- * Tonight's low (and rain, when the hourly data has it), then tomorrow's
- * forecast and the outfit Ojo would pick for it: the same pick the Tomorrow
- * Prep widget and Siri give (lib/widget/tomorrowOutfit). A preview, not a
- * second outfit card: small photos with names, nothing to swap or log, and no
- * layering sentence (the engine writes it as "today's temperature").
+ * TomorrowCard — tomorrow, under today's outfit from 5 PM: its forecast and the
+ * outfit Ojo would pick for it, the same pick the Tomorrow Prep widget and Siri
+ * give (lib/widget/tomorrowOutfit). A preview, not a second outfit card: small
+ * photos with names, nothing to swap or log, and no layering sentence for a
+ * real closet (the engine writes it as "today's temperature").
  *
  * When tomorrow is a trip day the outfit here would be for the wrong city (or
  * would ignore the one planned in TripFit), so the card says which trip day it
@@ -23,14 +21,14 @@ import { fonts, fontSizes, fontWeights, radius, spacing, type ColorTokens } from
 import type { TomorrowTrip } from '../../lib/tomorrowOnHome';
 
 interface Props {
-    /** "Down to 41°, rain likely from 9 PM", or null when the hourly data can't say. */
-    tonight: string | null;
     /** "Wednesday". */
     dayName: string;
     /** "58° / 41° · Light rain · 60% rain". */
     weatherLine: string;
     /** The outfit's one-line headline, when there is an outfit. */
     headline?: string;
+    /** The generic layering sentence, when there are no pieces to show. */
+    advice?: string;
     /** Tomorrow's pieces. */
     pieces?: ClothingArticle[];
     /** Set when tomorrow is a day of a saved trip. */
@@ -38,22 +36,13 @@ interface Props {
     onOpenTrip?: () => void;
 }
 
-function TomorrowCard({ tonight, dayName, weatherLine, headline, pieces, trip, onOpenTrip }: Props) {
+function TomorrowCard({ dayName, weatherLine, headline, advice, pieces, trip, onOpenTrip }: Props) {
     const { colors } = useTheme();
     const st = useMemo(() => makeStyles(colors), [colors]);
     const tripName = trip ? trip.plan.name || trip.plan.destination : '';
 
     return (
-        <View style={st.card} accessibilityLabel={`Tonight and ${dayName}`}>
-            {tonight ? (
-                <View style={st.block}>
-                    <Text style={st.label}>Tonight</Text>
-                    <Text style={st.tonight}>{tonight}</Text>
-                </View>
-            ) : null}
-
-            {tonight ? <View style={st.rule} /> : null}
-
+        <View style={st.card} accessibilityLabel={`Tomorrow, ${dayName}`}>
             <View style={st.block}>
                 <Text style={st.label}>{`Tomorrow · ${dayName}`}</Text>
                 {trip ? (
@@ -78,6 +67,7 @@ function TomorrowCard({ tonight, dayName, weatherLine, headline, pieces, trip, o
                     <>
                         <Text style={st.weather}>{weatherLine}</Text>
                         {headline ? <Text style={st.headline}>{headline}</Text> : null}
+                        {advice ? <Text style={st.body}>{advice}</Text> : null}
                         {pieces && pieces.length > 0 ? (
                             <View style={st.pieces}>
                                 {pieces.map((a) => (
@@ -117,7 +107,6 @@ const makeStyles = (colors: ColorTokens) =>
             backgroundColor: colors.glassBg,
         },
         block: { gap: spacing.xs },
-        rule: { height: StyleSheet.hairlineWidth, backgroundColor: colors.glassBorder },
         label: {
             fontFamily: fonts.body,
             fontSize: fontSizes.xs,
@@ -125,11 +114,6 @@ const makeStyles = (colors: ColorTokens) =>
             fontWeight: fontWeights.medium,
             textTransform: 'uppercase',
             letterSpacing: 1,
-        },
-        tonight: {
-            fontFamily: fonts.body,
-            fontSize: fontSizes.sm,
-            color: colors.textPrimary,
         },
         weather: {
             fontFamily: fonts.body,

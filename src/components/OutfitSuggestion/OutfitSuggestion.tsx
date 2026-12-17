@@ -37,14 +37,14 @@ import { isWidgetBridgeAvailable } from '../../lib/widget/native';
 import { buildTomorrowForWidget } from '../../lib/widget/tomorrowOutfit';
 import { useEveningWindow } from '../../hooks/useEveningWindow';
 import {
-    summarizeTonight,
     tomorrowISO,
     tomorrowWeatherLine,
-    tonightLine,
     tripForTomorrow,
     weekdayFor,
 } from '../../lib/tomorrowOnHome';
 import TomorrowCard from './TomorrowCard';
+import type { TomorrowKit } from './tomorrowKit';
+import { forTomorrow, genericForTomorrow } from '../../lib/scrollIntoTomorrow';
 import { readWornToday, saveWornToday } from '../../lib/widget/wornToday';
 import { useActiveLocation } from '../../context/ActiveLocationContext';
 import { CURRENT_LOCATION_ID } from '../../lib/savedLocations';
@@ -179,7 +179,7 @@ const sameGenericOutfit = (
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
-const ArticleThumb = ({
+export const ArticleThumb = ({
     article,
     role,
     onRemove,
@@ -284,7 +284,7 @@ const ArticleThumb = ({
     );
 };
 
-const ScoreBadge = ({
+export const ScoreBadge = ({
     score,
     isPersonalized,
 }: {
@@ -423,9 +423,12 @@ interface Props {
     /** Coordinates behind `daily`. Only used to fetch the wider hourly window the
      *  Morning Outfit Brief needs; the on-screen weather is already resolved. */
     coords?: LocationCoords;
+    /** Given where Home scrolls on into tomorrow (single column): what to dress
+     *  tomorrow from. The small tomorrow card under today's outfit is then left out. */
+    onTomorrowKit?: (kit: TomorrowKit) => void;
 }
 
-const OutfitSuggestion = ({ weather, settings, forecasts, daily, city, coords }: Props) => {
+const OutfitSuggestion = ({ weather, settings, forecasts, daily, city, coords, onTomorrowKit }: Props) => {
     const { colors } = useTheme();
     const perf = usePerfFlags();
     const styles = useMemo(() => makeStyles(colors), [colors]);
@@ -913,13 +916,8 @@ const OutfitSuggestion = ({ weather, settings, forecasts, daily, city, coords }:
         return () => task.cancel();
     }, [daily, preferred, settings, worn, profile, evening]);
 
-    // ─── Tonight and tomorrow (Home, 5 PM to midnight) ──────────────────────────
+    // ─── Tomorrow (Home, 5 PM to midnight) ──────────────────────────────────────
     const isMetric = settings.temperatureScale === 'Metric';
-    const tonightText = useMemo(() => {
-        if (!evening) return null;
-        const t = summarizeTonight(forecasts, isMetric);
-        return t ? tonightLine(t) : null;
-    }, [evening, forecasts, isMetric]);
     const tomorrowTrip = useMemo(
         () =>
             evening
@@ -930,17 +928,49 @@ const OutfitSuggestion = ({ weather, settings, forecasts, daily, city, coords }:
                 : null,
         [evening, tripMode.active, tripMode.trip, tripMode.upcoming],
     );
+    // Where Home scrolls on into tomorrow, hand it what tomorrow is dressed from.
+    // Held back until the closet and history have loaded, so it never shows a
+    // pick that changes a moment later.
+    useEffect(() => {
+        if (!onTomorrowKit || loading || !wornReady || !historyReady) return;
+        onTomorrowKit({
+            closet: preferred ? { name: preferred.name, articles: preferred.articles } : null,
+            noCloset: closets.length === 0 && !closetsError,
+            coords:
+                typeof genericLat === 'number' && typeof genericLon === 'number'
+                    ? { lat: genericLat, lon: genericLon }
+                    : null,
+            worn,
+            profile,
+            trip: tomorrowTrip,
+        });
+    }, [
+        onTomorrowKit, loading, wornReady, historyReady, preferred, closets.length, closetsError,
+        genericLat, genericLon, worn, profile, tomorrowTrip,
+    ]);
+
     const tomorrowCard = useMemo(() => {
-        if (!evening) return null;
+        if (!evening || onTomorrowKit) return null;
         const iso = tomorrowISO();
         const pick = tomorrowForWidget?.day.date === iso ? tomorrowForWidget : null;
         if (!pick && !tomorrowTrip) return null;
+        // Nothing to dress them from tomorrow: the generic advice stands in.
+        const generic =
+            pick && !pick.outfit && (preferred || closets.length === 0)
+                ? genericForTomorrow(
+                      pick.day,
+                      settings,
+                      typeof genericLat === 'number' && typeof genericLon === 'number'
+                          ? { lat: genericLat, lon: genericLon }
+                          : null,
+                  )
+                : null;
         return (
             <TomorrowCard
-                tonight={tonightText}
                 dayName={weekdayFor(iso)}
                 weatherLine={pick ? tomorrowWeatherLine(pick.day, isMetric) : ''}
-                headline={pick?.outfit?.headline || undefined}
+                headline={pick?.outfit?.headline ? forTomorrow(pick.outfit.headline) : generic?.headline}
+                advice={generic?.recommendation}
                 pieces={pick?.outfit?.slots.map((slot) => slot.article)}
                 trip={tomorrowTrip}
                 onOpenTrip={
@@ -950,7 +980,10 @@ const OutfitSuggestion = ({ weather, settings, forecasts, daily, city, coords }:
                 }
             />
         );
-    }, [evening, tomorrowForWidget, tomorrowTrip, tonightText, isMetric, nav]);
+    }, [
+        evening, onTomorrowKit, tomorrowForWidget, tomorrowTrip, isMetric, nav,
+        preferred, closets.length, settings, genericLat, genericLon,
+    ]);
 
     // ─── Home-screen widget sync ──────────────────────────────────────────────
     // Mirror today's answer — the worn outfit if the user logged one, else the
@@ -2158,7 +2191,7 @@ const OutfitSuggestion = ({ weather, settings, forecasts, daily, city, coords }:
     );
 };
 
-const PreferredBadge = ({
+export const PreferredBadge = ({
     name,
     onPress,
 }: {

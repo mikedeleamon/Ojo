@@ -3,12 +3,13 @@ import { ActivityIndicator, StyleSheet, Pressable, type StyleProp, type TextStyl
 import { Svg, Path } from 'react-native-svg';
 import { View, Text, GlassCard, GlassGroup } from '../primitives';
 import OutfitSuggestion from '../OutfitSuggestion/OutfitSuggestion';
+import type { TomorrowKit } from '../OutfitSuggestion/tomorrowKit';
 import { useDeferredMount } from '../../hooks/useDeferredMount';
 import { CurrentWeather, DailyForecast, Forecast, LocationCoords, Settings } from '../../types';
 import { type ColorTokens, fonts, fontSizes, fontWeights, spacing, radius } from '../../theme/tokens';
 import { useTheme } from '../../theme/ThemeContext';
 
-interface Props { weather: CurrentWeather; settings: Settings; forecasts: Forecast[]; daily?: DailyForecast[]; city?: string; coords?: LocationCoords; showStats?: boolean; }
+interface Props { weather: CurrentWeather; settings: Settings; forecasts: Forecast[]; daily?: DailyForecast[]; city?: string; coords?: LocationCoords; showStats?: boolean; onTomorrowKit?: (kit: TomorrowKit) => void; }
 
 const makeStyles = (colors: ColorTokens) => StyleSheet.create({
   root:       { gap: spacing.md },
@@ -196,7 +197,7 @@ export const WeatherStatsLine = memo(({ weather, settings, textStyle }: StatsLin
 });
 WeatherStatsLine.displayName = 'WeatherStatsLine';
 
-const WeatherDetails = ({ weather, settings, forecasts, daily, city, coords, showStats = true }: Props) => {
+const WeatherDetails = ({ weather, settings, forecasts, daily, city, coords, showStats = true, onTomorrowKit }: Props) => {
   const { colors } = useTheme();
   const st = useMemo(() => makeStyles(colors), [colors]);
   // Defer the (heavy, below-the-fold) outfit engine until the HUD has painted.
@@ -205,7 +206,7 @@ const WeatherDetails = ({ weather, settings, forecasts, daily, city, coords, sho
   return (
     <View style={st.root}>
       {showOutfit ? (
-        <OutfitSuggestion weather={weather} settings={settings} forecasts={forecasts} daily={daily} city={city} coords={coords} />
+        <OutfitSuggestion weather={weather} settings={settings} forecasts={forecasts} daily={daily} city={city} coords={coords} onTomorrowKit={onTomorrowKit} />
       ) : (
         <View style={st.outfitPlaceholder}>
           <ActivityIndicator color={colors.textMuted} />

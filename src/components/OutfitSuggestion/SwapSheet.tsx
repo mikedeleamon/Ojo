@@ -23,6 +23,8 @@ interface Props {
     options: SwapOption[];
     onPick: (option: SwapOption) => void;
     onClose: () => void;
+    /** Over the current piece. Tomorrow's card isn't being worn yet. */
+    currentLabel?: string;
 }
 
 const Thumb = ({ article, colors }: { article: ClothingArticle; colors: ColorTokens }) => (
@@ -44,7 +46,7 @@ const Thumb = ({ article, colors }: { article: ClothingArticle; colors: ColorTok
 const deltaLabel = (delta: number) =>
     delta === 0 ? 'Same score' : delta > 0 ? `+${delta}` : `−${Math.abs(delta)}`;
 
-function SwapSheet({ current, options, onPick, onClose }: Props) {
+function SwapSheet({ current, options, onPick, onClose, currentLabel = 'Wearing now' }: Props) {
     const { colors } = useTheme();
     const overlay = usePaneOverlay();
     const currentName = current ? articleDisplayName(current.article) : '';
@@ -67,7 +69,7 @@ function SwapSheet({ current, options, onPick, onClose }: Props) {
                     <View style={styles.currentRow}>
                         <Thumb article={current.article} colors={colors} />
                         <View style={styles.rowText}>
-                            <Text style={[styles.label, { color: colors.textMuted }]}>Wearing now</Text>
+                            <Text style={[styles.label, { color: colors.textMuted }]}>{currentLabel}</Text>
                             <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={1}>
                                 {currentName}
                             </Text>

@@ -1,9 +1,8 @@
 /**
- * tomorrowOnHome.ts — the evening "Tonight and tomorrow" card on Home.
+ * tomorrowOnHome.ts — tomorrow on the evening Home screen.
  *
- * From 5 PM to midnight Home adds a card under today's outfit with tonight's
- * low (and rain, when the hourly data has it) and tomorrow's forecast and
- * outfit. Tomorrow's outfit is the same pick the Tomorrow Prep widget and Siri
+ * From 5 PM to midnight Home carries tomorrow's forecast and outfit under
+ * today's. Tomorrow's outfit is the same pick the Tomorrow Prep widget and Siri
  * show (widget/tomorrowOutfit), so all three agree.
  *
  * Pure: no storage, no network, no clock reads except through `now`.
@@ -12,21 +11,12 @@
 import { humanizeConditionShort } from './weather/humanizeCondition';
 import { toLocalISODate, todayDayIndex } from './tripMode';
 import { fToC } from './units';
-import type { DailyForecast, Forecast, SavedTripFitPlan } from '../types';
+import type { DailyForecast, SavedTripFitPlan } from '../types';
 
 /** The card shows from this local hour until midnight. */
 export const EVENING_START_HOUR = 17;
 
-/** "Tonight" runs until this local hour tomorrow morning. */
-const TONIGHT_END_HOUR = 6;
-
-/** Fewer hourly entries than this and there's not enough to call it tonight. */
-const MIN_TONIGHT_HOURS = 3;
-
-/** A rain chance at or above this names the hour it starts. */
-const RAIN_LIKELY = 50;
-
-/** Below this the line says "dry". */
+/** A rain chance below this isn't worth a mention. */
 const RAIN_MENTION = 30;
 
 export const isEvening = (now: Date = new Date()): boolean =>
@@ -46,73 +36,10 @@ export const msUntilEveningChange = (now: Date = new Date()): number => {
 };
 
 /** "9 PM" for a local hour. */
-const hourLabel = (date: Date): string => {
+export const hourLabel =(date: Date): string => {
   const h24 = date.getHours();
   const h = h24 % 12 === 0 ? 12 : h24 % 12;
   return `${h} ${h24 >= 12 ? 'PM' : 'AM'}`;
-};
-
-export interface TonightSummary {
-  /** Lowest temperature until 6 AM, in the display unit. */
-  low: number;
-  /** Highest hourly rain chance, or null when the hourly data has none. */
-  rainChance: number | null;
-  /** "9 PM" when rain becomes likely after this hour, "now" when it already is. */
-  rainFrom: string | null;
-}
-
-/**
- * Tonight from the hourly forecast: the hours from now until 6 AM. Null when
- * the data covers too little of it to say anything honest.
- */
-export const summarizeTonight = (
-  hourly: Forecast[] | undefined,
-  isMetric: boolean,
-  now: Date = new Date(),
-): TonightSummary | null => {
-  if (!hourly || hourly.length === 0) return null;
-  const hourStart = new Date(now);
-  hourStart.setMinutes(0, 0, 0);
-  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, TONIGHT_END_HOUR);
-
-  const hours = hourly
-    .map((f) => ({ f, at: new Date(f.DateTime) }))
-    .filter(({ f, at }) =>
-      !Number.isNaN(at.getTime()) &&
-      at.getTime() >= hourStart.getTime() &&
-      at.getTime() < end.getTime() &&
-      Number.isFinite(f.Temperature?.Value),
-    )
-    .sort((a, b) => a.at.getTime() - b.at.getTime());
-  if (hours.length < MIN_TONIGHT_HOURS) return null;
-
-  const lowF = Math.min(...hours.map(({ f }) => f.Temperature.Value));
-  const chances = hours
-    .map(({ f, at }) => ({ p: f.PrecipitationProbability, at }))
-    .filter((h): h is { p: number; at: Date } => typeof h.p === 'number' && Number.isFinite(h.p));
-  const rainChance = chances.length > 0 ? Math.round(Math.max(...chances.map((h) => h.p))) : null;
-  const firstLikely = chances.find((h) => h.p >= RAIN_LIKELY);
-  const rainFrom = firstLikely
-    ? firstLikely.at.getTime() <= hourStart.getTime()
-      ? 'now'
-      : hourLabel(firstLikely.at)
-    : null;
-
-  return {
-    low: isMetric ? fToC(lowF) : Math.round(lowF),
-    rainChance,
-    rainFrom,
-  };
-};
-
-/** "Down to 41°, rain likely from 9 PM" — the card's tonight line. */
-export const tonightLine = (t: TonightSummary): string => {
-  const base = `Down to ${t.low}°`;
-  if (t.rainFrom === 'now') return `${base}, rain on and off`;
-  if (t.rainFrom) return `${base}, rain likely from ${t.rainFrom}`;
-  if (t.rainChance === null) return base;
-  if (t.rainChance >= RAIN_MENTION) return `${base}, ${t.rainChance}% chance of rain`;
-  return `${base} and dry`;
 };
 
 /** Tomorrow's local ISO date. Calendar arithmetic (not +24h) for DST nights. */

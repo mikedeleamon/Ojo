@@ -1,31 +1,15 @@
 import {
   isEvening,
   msUntilEveningChange,
-  summarizeTonight,
-  tonightLine,
   tomorrowISO,
   tomorrowWeatherLine,
   tripForTomorrow,
   weekdayFor,
 } from '../tomorrowOnHome';
-import type { DailyForecast, Forecast, SavedTripFitPlan } from '../../types';
+import type { DailyForecast, SavedTripFitPlan } from '../../types';
 
 /** Local time on Dec 1 2026 (a Tuesday). */
 const at = (h: number, min = 0, dayOfMonth = 1) => new Date(2026, 11, dayOfMonth, h, min);
-
-/** Hourly entries starting at a local hour on Dec 1, one per hour. */
-const hourly = (
-  startHour: number,
-  temps: number[],
-  rain?: (number | undefined)[],
-): Forecast[] =>
-  temps.map((t, i) => ({
-    IconPhrase: 'Clear',
-    Temperature: { Value: t, Unit: 'F' },
-    DateTime: new Date(2026, 11, 1, startHour + i).toISOString(),
-    IsDaylight: false,
-    PrecipitationProbability: rain?.[i],
-  }));
 
 const plan = (over: Partial<SavedTripFitPlan> = {}): SavedTripFitPlan => ({
   id: 'trip1',
@@ -53,59 +37,6 @@ describe('evening window', () => {
     expect(msUntilEveningChange(at(16, 0))).toBe(60 * 60 * 1000);
     expect(msUntilEveningChange(at(23, 0))).toBe(60 * 60 * 1000);
     expect(msUntilEveningChange(at(1, 0))).toBe(16 * 60 * 60 * 1000);
-  });
-});
-
-describe('summarizeTonight', () => {
-  it('takes the low from now until 6 AM and ignores later hours', () => {
-    // 6 PM through 7 AM: 30° at 6 AM and 7 AM must not count.
-    const temps = [50, 48, 46, 45, 44, 43, 42, 41, 40, 40, 39, 38, 30, 30];
-    const t = summarizeTonight(hourly(18, temps), false, at(18, 20));
-    expect(t?.low).toBe(38);
-  });
-
-  it('includes the hour already under way', () => {
-    const t = summarizeTonight(hourly(18, [35, 50, 50, 50]), false, at(18, 40));
-    expect(t?.low).toBe(35);
-  });
-
-  it('converts to Celsius', () => {
-    const t = summarizeTonight(hourly(18, [50, 41, 45]), true, at(18));
-    expect(t?.low).toBe(5);
-  });
-
-  it('names the hour rain becomes likely', () => {
-    const t = summarizeTonight(hourly(18, [50, 50, 50, 50], [10, 20, 60, 80]), false, at(18));
-    expect(t?.rainFrom).toBe('8 PM');
-    expect(t?.rainChance).toBe(80);
-  });
-
-  it('says rain is already falling when this hour is likely', () => {
-    const t = summarizeTonight(hourly(18, [50, 50, 50], [70, 20, 10]), false, at(18, 10));
-    expect(t?.rainFrom).toBe('now');
-  });
-
-  it('has no rain figure when the hourly data carries none', () => {
-    const t = summarizeTonight(hourly(18, [50, 50, 50]), false, at(18));
-    expect(t?.rainChance).toBeNull();
-    expect(t?.rainFrom).toBeNull();
-  });
-
-  it('returns null when too few hours are left in the data', () => {
-    expect(summarizeTonight(hourly(18, [50, 49]), false, at(18))).toBeNull();
-    expect(summarizeTonight(undefined, false, at(18))).toBeNull();
-  });
-});
-
-describe('tonightLine', () => {
-  it('reads plainly for each case', () => {
-    expect(tonightLine({ low: 41, rainChance: 80, rainFrom: '9 PM' })).toBe(
-      'Down to 41°, rain likely from 9 PM',
-    );
-    expect(tonightLine({ low: 41, rainChance: 70, rainFrom: 'now' })).toBe('Down to 41°, rain on and off');
-    expect(tonightLine({ low: 41, rainChance: 40, rainFrom: null })).toBe('Down to 41°, 40% chance of rain');
-    expect(tonightLine({ low: 41, rainChance: 10, rainFrom: null })).toBe('Down to 41° and dry');
-    expect(tonightLine({ low: 41, rainChance: null, rainFrom: null })).toBe('Down to 41°');
   });
 });
 

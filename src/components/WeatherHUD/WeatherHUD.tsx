@@ -10,6 +10,7 @@ import {
     Animated as RNAnimated,
     Easing as RNEasing,
     StyleSheet,
+    useWindowDimensions,
 } from 'react-native';
 import Animated, {
     useSharedValue,
@@ -94,6 +95,14 @@ import BackdropLayer, { SCROLL_RANGE } from './BackdropLayer';
 import PerfPanel from '../debug/PerfPanel';
 import { usePerfFlags } from '../../lib/debug/perfFlags';
 import LastUpdated from './LastUpdated';
+import TomorrowScroll from './TomorrowScroll';
+import TomorrowSky, { DAWN_SUN, MORNING_SUN, skyFor } from './TomorrowSky';
+import type { TomorrowKit } from '../OutfitSuggestion/tomorrowKit';
+import { useEveningWindow } from '../../hooks/useEveningWindow';
+import { tomorrowDailyFor } from '../../lib/widget/buildInput';
+import { weekdayFor } from '../../lib/tomorrowOnHome';
+import { tomorrowSkies } from '../../lib/scrollIntoTomorrow';
+import { toLocalISODate } from '../../lib/tripMode';
 import {
     HAZY_BACKDROP_LIFT,
     cloudBackdropLift,
@@ -858,6 +867,89 @@ const WeatherHUD = ({
         },
     );
 
+    // ── Scrolling on into tomorrow (5 PM to midnight) ──────────────────────────
+    // Home carries on below today's outfit with a sunrise line and
+    // tomorrow, and the sky changes as the line comes up the screen. One column
+    // only: the Duo's two panes and stacked halves keep the small tomorrow card
+    // under today's outfit.
+    const evening = useEveningWindow();
+    const scrollsToTomorrow = !twoPane && !stacked;
+    const tomorrowDay = evening && scrollsToTomorrow ? tomorrowDailyFor(daily) : undefined;
+    const showsTomorrow = !!tomorrowDay;
+    const todayDay = useMemo(
+        () => daily.find((d) => d.date === toLocalISODate(new Date())),
+        [daily],
+    );
+    const [tomorrowKit, setTomorrowKit] = useState<TomorrowKit | null>(null);
+
+    // Home keeps 12 hours; tomorrow needs up to 36. The server answers from the
+    // forecast it already holds, so this costs no extra WeatherKit call. If it
+    // fails, the section shows what the 12 hours cover.
+    const [laterHours, setLaterHours] = useState<Forecast[]>([]);
+    useEffect(() => {
+        if (!showsTomorrow || !place) return;
+        let cancelled = false;
+        api.get<Forecast[]>(weatherConstants.GET_HOURLY, {
+            params: { lat: place.lat, lon: place.lon, hours: 36 },
+            ...authHeaders(),
+        })
+            .then(({ data }) => {
+                if (cancelled) return;
+                const hourly = data ?? [];
+                // DEV TOOL: the fake scene covers these hours too; a no-op otherwise.
+                setLaterHours(weather ? devScene(weather, hourly, []).hourly : hourly);
+            })
+            .catch(() => {});
+        return () => {
+            cancelled = true;
+        };
+        // Re-read when the weather above it is (`lastUpdated`), not on every change to it.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [showsTomorrow, place, lastUpdated]);
+    const comingHours = laterHours.length > forecasts.length ? laterHours : forecasts;
+
+    // Tomorrow's two skies. None on a trip day: the section points to the trip,
+    // so tonight's sky stays.
+    const tomorrowSky = useMemo(() => {
+        if (!tomorrowDay || tomorrowKit?.trip) return null;
+        const { dawn, morning } = tomorrowSkies(tomorrowDay, comingHours);
+        return {
+            dawn,
+            morning,
+            dawnLight: skyFor(dawn, DAWN_SUN).light,
+            morningLight: skyFor(morning, MORNING_SUN).light,
+            morningCloudy: skyFor(morning, MORNING_SUN).cloudy,
+        };
+    }, [tomorrowDay, comingHours, tomorrowKit?.trip]);
+
+    // How far the sunrise line has come up the screen, in steps, so the sky
+    // layers mount only while they can be seen:
+    //   0 below the screen   1 dawn coming in    2 dawn complete
+    //   3 morning coming in  4 morning complete
+    const { height: windowHeight } = useWindowDimensions();
+    const sunriseY = useSharedValue(0);
+    const [skyStage, setSkyStage] = useState(0);
+    const placeSunrise = useCallback((y: number) => {
+        sunriseY.value = y;
+    }, [sunriseY]);
+    useEffect(() => {
+        if (!showsTomorrow) sunriseY.value = 0;
+    }, [showsTomorrow, sunriseY]);
+    useAnimatedReaction(
+        () => {
+            const line = sunriseY.value;
+            if (line <= 0 || scrollY.value <= 0) return 0;
+            const at = (line - scrollY.value) / windowHeight;
+            return at < 0.05 ? 4 : at < 0.3 ? 3 : at < 0.5 ? 2 : at < 0.95 ? 1 : 0;
+        },
+        (current, previous) => {
+            if (current !== previous) runOnJS(setSkyStage)(current);
+        },
+        [windowHeight],
+    );
+    // Past here the top bar speaks for tomorrow.
+    const headerOnTomorrow = !!tomorrowSky && skyStage >= 3;
+
     const isMetric = settings.temperatureScale === 'Metric';
     const tempVal = weather
         ? isMetric
@@ -1095,7 +1187,9 @@ const WeatherHUD = ({
     // Focus is the correct axis: backgrounding already pauses CADisplayLink,
     // but leaving the tab did not.
     const isFocused = useIsFocused();
-    const backdropAnimate = perf.twinkle && isFocused;
+    // Rests once tomorrow's sky has covered today's (see skyStage).
+    const tomorrowCovers = !!tomorrowSky && skyStage >= 2;
+    const backdropAnimate = perf.twinkle && isFocused && !tomorrowCovers;
 
     // Shared by both star-field parallax layers below, so the near and far
     // bands freeze on scroll together rather than drifting out of sync.
@@ -1862,6 +1956,34 @@ const WeatherHUD = ({
                 />
             )}
 
+            {/* Tomorrow's dawn, then its morning, over everything above. */}
+            {tomorrowSky && skyStage >= 1 && (
+                <TomorrowSky
+                    condition={tomorrowSky.dawn}
+                    sun={DAWN_SUN}
+                    scrollY={scrollY}
+                    sunriseY={sunriseY}
+                    start={0.78}
+                    span={0.28}
+                    height={windowHeight}
+                    particles={perf.backdrop && skyStage <= 3}
+                    animate={perf.twinkle && isFocused}
+                />
+            )}
+            {tomorrowSky && skyStage >= 2 && (
+                <TomorrowSky
+                    condition={tomorrowSky.morning}
+                    sun={MORNING_SUN}
+                    scrollY={scrollY}
+                    sunriseY={sunriseY}
+                    start={0.3}
+                    span={0.25}
+                    height={windowHeight}
+                    particles={perf.backdrop && skyStage >= 3}
+                    animate={perf.twinkle && isFocused}
+                />
+            )}
+
             {/* Transparent loading spinner — sits over the animating gradient.
                 Suppressed when a parent owns the loading gate (showInlineLoader). */}
             {showInlineLoader && loaderMounted && !launchCovering && (
@@ -2000,6 +2122,7 @@ const WeatherHUD = ({
                                         city={place?.name}
                                         coords={place ?? undefined}
                                         showStats={!twoPane && !stacked}
+                                        onTomorrowKit={scrollsToTomorrow ? setTomorrowKit : undefined}
                                     />
                                 </ThemeOverride>
                             </ScrollView>
@@ -2026,6 +2149,23 @@ const WeatherHUD = ({
                         </View>
 
                         {!twoPane && shareAndAttribution}
+
+                        {tomorrowDay && (
+                            <TomorrowScroll
+                                day={tomorrowDay}
+                                today={todayDay}
+                                hours={comingHours}
+                                settings={settings}
+                                kit={tomorrowKit}
+                                lineOnLight={lightSky || !!tomorrowSky?.dawnLight}
+                                morningPale={!!tomorrowSky?.morningLight}
+                                morningCloudy={!!tomorrowSky?.morningCloudy}
+                                cardStyle={st.details}
+                                // Still until tomorrow is coming on screen.
+                                animate={perf.twinkle && isFocused && skyStage >= 1}
+                                onSunrise={placeSunrise}
+                            />
+                        )}
                     </Animated.ScrollView>
 
                     {/* Sticky top bar — pinned buttons + scroll-driven mini
@@ -2056,7 +2196,7 @@ const WeatherHUD = ({
                                 size={barBtnSize}
                                 // Light skies: the buttons take the tiles' scrim,
                                 // or their white glyphs drop under 3:1.
-                                glassTint={lightSky ? LIGHT_SKY_SCRIM : undefined}
+                                glassTint={(headerOnTomorrow ? tomorrowSky?.morningLight : lightSky) ? LIGHT_SKY_SCRIM : undefined}
                                 disableGlass={!perf.glass}
                             />
                         ) : (
@@ -2080,8 +2220,8 @@ const WeatherHUD = ({
                                         disableGlass={!perf.glass}
                                     >
                                         <WeatherIconDisplay
-                                            condition={weather.WeatherText}
-                                            isDay={weather.IsDayTime}
+                                            condition={headerOnTomorrow && tomorrowDay ? tomorrowDay.dayPhrase : weather.WeatherText}
+                                            isDay={headerOnTomorrow || weather.IsDayTime}
                                             size='small'
                                             animate
                                             latitude={place?.lat}
@@ -2090,9 +2230,13 @@ const WeatherHUD = ({
                                             style={st.miniCity}
                                             numberOfLines={1}
                                         >
-                                            {place?.name}
+                                            {headerOnTomorrow && tomorrowDay ? weekdayFor(tomorrowDay.date) : place?.name}
                                         </Text>
-                                        <Text style={st.miniTemp}>{tempVal}°</Text>
+                                        <Text style={st.miniTemp}>
+                                            {headerOnTomorrow && tomorrowDay
+                                                ? (isMetric ? fToC(tomorrowDay.maxTempF) : Math.round(tomorrowDay.maxTempF))
+                                                : tempVal}°
+                                        </Text>
                                     </GlassCard>
                                 </Pressable>
                             </Animated.View>
@@ -2106,7 +2250,7 @@ const WeatherHUD = ({
                                 glyph={SETTINGS_GLYPH}
                                 icon={<GearIcon decorative />}
                                 size={barBtnSize}
-                                glassTint={lightSky ? LIGHT_SKY_SCRIM : undefined}
+                                glassTint={(headerOnTomorrow ? tomorrowSky?.morningLight : lightSky) ? LIGHT_SKY_SCRIM : undefined}
                                 disableGlass={!perf.glass}
                             />
                         )}
