@@ -1,0 +1,1043 @@
+<title>Closet Photo Playbook</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Outfit:wght@200;300;400;500;600;700&display=swap">
+<style>
+/* Layout: an Ojo night-sky report. Reading text sits in a 720px column on a 1160px stage; charts and phone storyboards use the full stage. */
+:root {
+  color-scheme: dark;
+  --bg: #0A1020;
+  --panel: #111A2E;
+  --panel-2: #172340;
+  --line: #22304E;
+  --line-2: #33456B;
+  --ink: #F3F6FC;
+  --ink-2: #BAC4DA;
+  --ink-3: #8C98B2;
+  --sky: #7DD3FC;
+  --mint: #4FEEC3;
+  --amber: #FBBF24;
+  --ability: #3987e5;
+  --motivation: #d95926;
+  --trigger: #199e70;
+  --display: "DM Serif Display", Georgia, "Times New Roman", serif;
+  --body: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+a { color: var(--sky); text-underline-offset: 2px; }
+a:hover { color: #BAE6FD; }
+:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; border-radius: 4px; }
+code { font-family: var(--mono); font-size: .86em; background: rgba(255,255,255,.07); border: 1px solid var(--line); padding: 1px 5px; border-radius: 6px; color: #DCE4F5; }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(2.4rem, 6vw, 4.1rem); line-height: 1.02; letter-spacing: -.01em; }
+h2 { font-size: clamp(1.75rem, 3.6vw, 2.5rem); line-height: 1.08; }
+h3 { font-size: 1.4rem; line-height: 1.2; }
+p { margin: 0; }
+ul, ol { margin: 0; }
+.wrap { max-width: 1160px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.col { max-width: 720px; }
+.eyebrow { font-size: .76rem; letter-spacing: .15em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
+.lede { font-size: 1.16rem; line-height: 1.58; color: var(--ink-2); }
+.fine { font-size: .86rem; color: var(--ink-3); }
+section { padding-block: 64px 0; }
+section > .wrap { display: flex; flex-direction: column; gap: 22px; }
+.sechead { display: flex; flex-direction: column; gap: 10px; }
+
+/* hero */
+.hero { margin-top: calc(-1 * env(safe-area-inset-top, 0px)); padding-top: calc(env(safe-area-inset-top, 0px) + 56px); padding-bottom: 44px;
+  background: radial-gradient(70% 90% at 85% 0%, rgba(56,189,248,.18), transparent 60%), linear-gradient(180deg, #020617 0%, #0C1445 52%, #15224f 82%, var(--bg) 100%); }
+.hero .wrap { display: flex; flex-direction: column; gap: 22px; }
+.results { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); margin-top: 6px; max-width: 880px; }
+.results > div { padding: 12px 12px 12px 0; border-bottom: 1px solid rgba(255,255,255,.12); }
+.results .hd { font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; align-self: end; }
+.results .rl { color: var(--ink-2); font-size: .95rem; line-height: 1.35; }
+.results .v { font-size: clamp(1.45rem, 3.4vw, 2.3rem); font-weight: 300; line-height: 1.1; }
+.results .v.last { color: var(--sky); font-weight: 400; }
+
+/* plan */
+.plan { list-style: none; padding: 0; counter-reset: step; display: grid; gap: 12px; }
+.plan > li { counter-increment: step; display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 4px 14px; padding: 18px 20px; border-radius: 20px; background: var(--panel); border: 1px solid var(--line); }
+.plan > li::before { content: counter(step); grid-row: span 2; font-family: var(--display); font-size: 2rem; line-height: 1; color: var(--sky); }
+.plan h3 { font-size: 1.2rem; }
+.plan h3 span { font-family: var(--body); font-size: .86rem; color: var(--ink-3); margin-left: 6px; }
+.plan p { color: var(--ink-2); }
+.plan > li.later::before { color: var(--ink-3); }
+
+/* diagnosis */
+.finds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 36px; }
+.finds > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.finds h3 { font-family: var(--body); font-weight: 600; font-size: 1.06rem; }
+.finds p { color: var(--ink-2); font-size: .98rem; }
+figure { margin: 0; }
+.fig { display: flex; flex-direction: column; gap: 12px; padding: 22px; border-radius: 22px; background: var(--panel); border: 1px solid var(--line); }
+.fig figcaption { color: var(--ink-3); font-size: .9rem; max-width: 760px; }
+.scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.diagram, .chart { display: block; width: 100%; min-width: 760px; height: auto; font-family: var(--body); }
+.diagram text { fill: var(--ink); font-size: 13px; font-weight: 500; }
+.diagram .d-s { fill: var(--ink-3); font-size: 11.5px; font-weight: 400; }
+.diagram .d-h { font-family: var(--display); font-size: 18px; font-weight: 400; fill: var(--ink); }
+.diagram .d-h.new { fill: var(--sky); }
+.diagram .d-m { fill: var(--ink-3); font-size: 12px; font-weight: 400; }
+.diagram .bx { fill: var(--panel-2); stroke: var(--line-2); stroke-width: 1; }
+.diagram .new .bx { stroke: rgba(125,211,252,.65); }
+.diagram line, .diagram path { stroke: #8C98B2; stroke-width: 1.5; fill: none; }
+.diagram .new line, .diagram .new path { stroke: var(--sky); }
+
+/* charts */
+.c-lg { fill: var(--ink-2); font-size: 13px; }
+.c-mu { fill: var(--ink-3); font-size: 12px; }
+.c-h { fill: var(--ink); font-size: 14px; font-weight: 600; }
+.c-tick { fill: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.c-grid { stroke: var(--line); stroke-width: 1; }
+.c-axis { stroke: var(--line-2); stroke-width: 1; }
+.c-row { stroke: var(--line); stroke-width: 1; opacity: .55; }
+.c-lbl { fill: var(--ink); font-size: 14px; font-weight: 500; }
+.c-code { fill: var(--ink-3); font-weight: 600; }
+.c-val { fill: var(--ink); font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.c-lbl2 { fill: var(--ink-2); font-size: 13px; font-weight: 500; }
+.c-zone { fill: rgba(79,238,195,.06); stroke: rgba(79,238,195,.28); stroke-width: 1; }
+.c-zl { fill: var(--mint); font-size: 12.5px; font-weight: 600; }
+.c-br { fill: none; stroke: var(--ink-3); stroke-width: 1; }
+.mk { outline: none; }
+.mk:hover circle:first-of-type, .mk:focus-visible circle:first-of-type { stroke: var(--ink); }
+#tip { position: fixed; z-index: 50; max-width: 300px; padding: 8px 11px; border-radius: 10px; background: #0B1324; border: 1px solid var(--line-2); color: var(--ink); font-size: 13px; line-height: 1.4; pointer-events: none; box-shadow: 0 10px 28px rgba(0,0,0,.45); }
+.rank { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 28px; }
+.rank > div { display: flex; flex-direction: column; gap: 2px; }
+.rank b { font-size: 1.7rem; font-weight: 300; line-height: 1.1; }
+.rank > div > span { color: var(--ink-3); font-size: .9rem; }
+.sens { list-style: none; padding: 0; display: grid; gap: 6px; max-width: 620px; counter-reset: s; }
+.sens li { counter-increment: s; display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line); color: var(--ink-2); }
+.sens li::before { content: counter(s); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sens b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* tables */
+.tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+.tbl { width: 100%; min-width: 760px; border-collapse: collapse; font-size: .9rem; }
+.tbl th, .tbl td { padding: 10px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.tbl tr:last-child th, .tbl tr:last-child td { border-bottom: 0; }
+.tbl thead th { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
+.tbl td { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.tbl tbody th { font-weight: 500; color: var(--ink); }
+.tbl tr.hl th, .tbl tr.hl td { background: rgba(57,135,229,.12); color: var(--ink); }
+.tbl-a td:last-child { min-width: 340px; }
+.tbl-c td:nth-child(2) { min-width: 330px; }
+details { border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+details > summary { cursor: pointer; padding: 14px 18px; font-weight: 600; color: var(--ink); }
+details[open] > summary { border-bottom: 1px solid var(--line); }
+details .tbl-wrap { border: 0; border-radius: 0 0 16px 16px; }
+pre { margin: 0; padding: 14px 16px; border-radius: 14px; background: #070C18; border: 1px solid var(--line); overflow-x: auto; font-family: var(--mono); font-size: .86rem; color: #DCE4F5; line-height: 1.5; }
+
+/* storyboards */
+.board { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 36px; align-items: start; padding: 28px; border-radius: 28px; background: var(--panel); border: 1px solid var(--line); }
+.phones { display: flex; flex-wrap: wrap; gap: 22px; justify-content: center; }
+.notes { display: flex; flex-direction: column; gap: 14px; min-width: 0; max-width: 560px; padding-top: 6px; }
+.lever { display: inline-flex; align-items: center; gap: 8px; font-size: .74rem; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; color: var(--ink-2); }
+.lever i { width: 10px; height: 10px; border-radius: 50%; }
+.facts { display: flex; flex-wrap: wrap; gap: 10px 28px; padding-block: 4px; }
+.facts div { display: flex; flex-direction: column; }
+.facts b { font-size: 1.45rem; font-weight: 400; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.facts div > span { font-size: .82rem; color: var(--ink-3); }
+.notes p { color: var(--ink-2); }
+.notes p strong { color: var(--ink); font-weight: 600; }
+
+/* research */
+.evid { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 36px; }
+.evid li { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.evid b { font-weight: 600; color: var(--ink); }
+.evid p { color: var(--ink-2); font-size: .96rem; }
+.evid .use { color: var(--ink-3); font-size: .9rem; }
+.skip { list-style: none; padding: 0; display: grid; gap: 0; }
+.skip li { display: grid; grid-template-columns: minmax(150px, 230px) minmax(0, 1fr); gap: 6px 24px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.skip li b { color: var(--ink); font-weight: 600; }
+.skip li p { color: var(--ink-2); }
+.qs { padding-left: 20px; display: grid; gap: 8px; color: var(--ink-2); max-width: 760px; }
+.src { padding-left: 18px; columns: 2 320px; column-gap: 36px; font-size: .88rem; color: var(--ink-3); }
+.src li { break-inside: avoid; margin-bottom: 6px; }
+footer { padding-block: 56px 48px; color: var(--ink-3); font-size: .85rem; }
+
+/* ── phone mockups ── */
+.ph { margin: 0; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.ph figcaption { font-size: .82rem; color: var(--ink-3); text-align: center; max-width: 268px; line-height: 1.35; }
+.phone { width: 268px; height: 580px; flex: none; padding: 9px; border-radius: 46px; background: linear-gradient(150deg, #2b3552, #070a12 45%, #151c2e); box-shadow: 0 0 0 1px #2b3754, 0 26px 50px -20px rgba(0,0,0,.8); }
+.screen { position: relative; height: 100%; overflow: hidden; border-radius: 37px; color: #fff; font-family: var(--body); font-size: 11px; line-height: 1.4; isolation: isolate; }
+.island { position: absolute; z-index: 8; top: 9px; left: 50%; width: 80px; height: 23px; margin-left: -40px; border-radius: 14px; background: #000; }
+.sbar { position: absolute; z-index: 7; inset: 0 0 auto; height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 3px 20px 0 30px; font-size: 12px; font-weight: 600; color: #fff; }
+.sbar .ico { display: flex; gap: 4px; align-items: center; }
+.homebar { position: absolute; z-index: 9; bottom: 6px; left: 50%; width: 90px; height: 4px; margin-left: -45px; border-radius: 3px; background: rgba(255,255,255,.82); }
+.body { position: absolute; z-index: 2; inset: 40px 0 0; padding: 8px 14px 28px; display: flex; flex-direction: column; gap: 9px; }
+.grow { flex: 1; }
+.screen .c { text-align: center; }
+.screen .m { color: rgba(255,255,255,.7); margin: 0; }
+.screen .sm { font-size: 10px; }
+.h-s { font-family: var(--display); font-size: 20px; line-height: 1.12; }
+.h-s.xs { font-size: 16px; }
+.eyebrow-s { font-size: 8.5px; letter-spacing: .13em; text-transform: uppercase; font-weight: 600; color: rgba(255,255,255,.85); }
+.screen .link { color: rgba(255,255,255,.78); font-weight: 500; font-size: 10.5px; }
+.between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.glass { background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.18); border-radius: 18px; padding: 10px 12px; box-shadow: inset 0 1px 0 rgba(255,255,255,.14); -webkit-backdrop-filter: blur(16px) saturate(150%); backdrop-filter: blur(16px) saturate(150%); }
+.btn-white, .btn-glass, .btn-hero { display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 999px; padding: 9px 12px; font-weight: 600; font-size: 11.5px; white-space: nowrap; }
+.btn-white { background: rgba(255,255,255,.93); color: #0D1B2A; }
+.btn-glass { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.24); font-weight: 500; }
+.btn-hero { background: linear-gradient(90deg, rgba(79,238,195,.42), rgba(101,186,2,.42)), rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.3); }
+.btn-white.xs { padding: 6px 11px; font-size: 10.5px; }
+.cut { flex: none; filter: drop-shadow(0 4px 5px rgba(0,0,0,.35)); }
+.ghost { flex: none; }
+.lift { filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 7px rgba(255,255,255,.75)) drop-shadow(0 12px 14px rgba(0,0,0,.25)); }
+.tabbar { position: absolute; z-index: 6; left: 10px; right: 10px; bottom: 16px; height: 48px; border-radius: 26px; display: flex; justify-content: space-around; align-items: center; background: rgba(18,26,44,.6); border: 1px solid rgba(255,255,255,.14); -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); }
+.tab { display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 8px; color: rgba(255,255,255,.62); }
+.tab.on { color: #fff; }
+.tab.on svg { color: #9ED8FF; }
+
+.navy { background: radial-gradient(130% 55% at 50% -5%, #22345a 0%, #0F172A 62%); }
+.sky-night { background: linear-gradient(180deg, #020617 0%, #0C1445 50%, #1D2B6B 100%); }
+.sky-rain { background: linear-gradient(180deg, #0C1A2E 0%, #1E3A5F 58%, #1D4ED8 135%); }
+.rainfx::before { content: ""; position: absolute; inset: 0; z-index: 0; background: repeating-linear-gradient(103deg, rgba(255,255,255,.07) 0 1px, transparent 1px 12px); -webkit-mask-image: linear-gradient(180deg, #000, transparent 72%); mask-image: linear-gradient(180deg, #000, transparent 72%); }
+.sky-morning { background: linear-gradient(180deg, #075985 0%, #0369A1 42%, #0284C7 78%, #38BDF8 130%); }
+.lock { background: linear-gradient(180deg, #0C1445 0%, #2B2A63 38%, #7A4677 72%, #D88A6E 100%); }
+
+/* onboarding */
+.onb { padding-top: 14px; }
+.dots { display: flex; gap: 5px; justify-content: center; }
+.dots i { width: 6px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.22); }
+.dots i.done { background: rgba(52,211,153,.65); }
+.dots i.on { width: 18px; background: rgba(255,255,255,.92); }
+.stepicon { align-self: center; width: 52px; height: 52px; margin-top: 6px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.2); }
+.slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
+.slot { position: relative; height: 94px; border-radius: 16px; border: 1.5px dashed rgba(255,255,255,.3); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 10px; color: rgba(255,255,255,.72); }
+.slot.full { border: 1px solid rgba(255,255,255,.24); background: rgba(255,255,255,.08); color: #fff; }
+.tick { position: absolute; top: 6px; right: 6px; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; background: #34D399; color: #062b1f; }
+
+/* payoff */
+.outfit { display: flex; flex-direction: column; gap: 6px; padding: 12px; }
+.trio { display: flex; justify-content: center; align-items: flex-end; gap: 6px; }
+.trio.sm { justify-content: flex-start; gap: 4px; }
+.note { display: flex; flex-direction: column; gap: 6px; }
+.note b, .gap b { font-weight: 600; font-size: 11.5px; }
+
+/* add sheet */
+.sheethead { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 6px; text-align: center; }
+.xbtn { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.12); font-size: 15px; line-height: 1; }
+.count { font-size: 9.5px; padding: 3px 8px; border-radius: 999px; background: rgba(52,211,153,.16); border: 1px solid rgba(52,211,153,.4); color: #A7F3D0; }
+.stage { position: relative; height: 176px; border-radius: 20px; display: grid; place-items: center; background: radial-gradient(60% 60% at 50% 45%, rgba(255,255,255,.14), rgba(255,255,255,.03) 70%), rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.12); }
+.stagetag { position: absolute; left: 10px; bottom: 9px; display: inline-flex; gap: 4px; align-items: center; font-size: 9px; color: rgba(255,255,255,.82); }
+.stagetag svg, .chip svg { color: #6EE7B7; }
+.stage.photo { overflow: hidden; background: repeating-linear-gradient(88deg, rgba(255,255,255,.035) 0 2px, transparent 2px 9px), radial-gradient(80% 70% at 40% 35%, #5d5a55 0%, #3f3d3a 60%, #2c2b29 100%); }
+.stage.photo .stagetag { padding: 3px 8px; border-radius: 999px; background: rgba(0,0,0,.4); }
+.croppill { position: absolute; right: 10px; bottom: 9px; padding: 3px 10px; border-radius: 999px; font-size: 9.5px; font-weight: 600; background: rgba(0,0,0,.4); border: 1px solid rgba(255,255,255,.3); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 5px 9px; border-radius: 999px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); font-size: 10.5px; font-weight: 500; }
+.sw { width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(0,0,0,.25); }
+.rowlink { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rowlink b { font-weight: 600; font-size: 11px; }
+
+/* rapid capture */
+.cam { background: #0b0d10; }
+.cam::before { content: ""; position: absolute; inset: 0; z-index: 0; background: repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 2px, transparent 2px 7px), radial-gradient(90% 60% at 50% 42%, #e4e8ed 0%, #c4ccd5 55%, #96a1ae 100%); }
+.cam::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, transparent 19%, transparent 60%, rgba(0,0,0,.66) 100%); }
+.camtop { position: absolute; z-index: 3; top: 44px; left: 12px; right: 12px; display: flex; align-items: center; justify-content: space-between; }
+.rbtn { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(20,24,32,.45); border: 1px solid rgba(255,255,255,.25); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font-size: 15px; line-height: 1; color: #fff; }
+.rbtn.sm { font-size: 10px; font-weight: 600; }
+.pill { padding: 5px 11px; border-radius: 999px; background: rgba(20,24,32,.45); border: 1px solid rgba(255,255,255,.25); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font-size: 10.5px; font-weight: 600; }
+.frame { position: absolute; z-index: 3; left: 30px; right: 30px; top: 110px; height: 212px; }
+.frame i { position: absolute; width: 22px; height: 22px; border: 2.5px solid rgba(255,255,255,.95); }
+.frame i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; border-radius: 8px 0 0 0; }
+.frame i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; border-radius: 0 8px 0 0; }
+.frame i:nth-child(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; border-radius: 0 0 0 8px; }
+.frame i:nth-child(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; border-radius: 0 0 8px 0; }
+.subject { position: absolute; z-index: 1; left: 0; right: 0; top: 140px; display: grid; place-items: center; }
+.found { position: absolute; z-index: 3; top: 300px; left: 50%; transform: translateX(-50%); display: inline-flex; gap: 5px; align-items: center; white-space: nowrap; padding: 5px 10px; border-radius: 999px; background: rgba(20,24,32,.6); border: 1px solid rgba(255,255,255,.3); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font-size: 10.5px; font-weight: 600; }
+.found svg { color: #6EE7B7; }
+.hint { position: absolute; z-index: 3; top: 336px; left: 0; right: 0; text-align: center; font-size: 10px; font-weight: 500; color: #1d2633; }
+.strip { position: absolute; z-index: 3; left: 12px; right: 12px; bottom: 98px; display: flex; justify-content: space-between; padding: 6px; border-radius: 16px; background: rgba(20,24,32,.5); border: 1px solid rgba(255,255,255,.2); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.mini { position: relative; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: rgba(255,255,255,.12); }
+.mini.q { box-shadow: inset 0 0 0 1.5px var(--amber); }
+.mini i { position: absolute; top: -4px; right: -4px; width: 13px; height: 13px; border-radius: 50%; background: var(--amber); color: #1f1400; font-size: 9px; font-style: normal; font-weight: 700; display: grid; place-items: center; }
+.cambar { position: absolute; z-index: 3; left: 16px; right: 16px; bottom: 26px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.cambar .photos { justify-self: start; width: 36px; height: 36px; }
+.cambar .btn-white { justify-self: end; }
+.shutter { width: 58px; height: 58px; border-radius: 50%; border: 3px solid rgba(255,255,255,.92); display: grid; place-items: center; }
+.shutter::after { content: ""; width: 46px; height: 46px; border-radius: 50%; background: rgba(255,255,255,.94); }
+
+/* review */
+.sec { display: flex; align-items: center; gap: 6px; font-size: 9px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: rgba(255,255,255,.82); margin-top: 2px; }
+.sec .amber { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.card { display: flex; align-items: center; gap: 6px; padding: 8px; border-radius: 14px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); }
+.card.warn { border-color: rgba(251,191,36,.6); background: rgba(251,191,36,.08); }
+.card b { font-size: 10px; font-weight: 600; display: block; line-height: 1.25; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.cell { display: grid; grid-template-rows: 42px auto; align-items: center; justify-items: center; gap: 2px; padding: 6px 3px; border-radius: 14px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); font-size: 8.5px; color: rgba(255,255,255,.82); text-align: center; }
+
+/* lock screen */
+.lockdate { position: absolute; z-index: 2; top: 58px; left: 0; right: 0; text-align: center; font-size: 12.5px; font-weight: 500; color: rgba(255,255,255,.9); }
+.locktime { position: absolute; z-index: 2; top: 72px; left: 0; right: 0; text-align: center; font-size: 76px; font-weight: 300; letter-spacing: -.02em; line-height: 1; color: rgba(255,255,255,.95); }
+.notif { position: absolute; z-index: 2; left: 10px; right: 10px; top: 300px; display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 20px; background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.2); -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); font-size: 10.5px; line-height: 1.38; }
+.notif p { margin: 0; color: rgba(255,255,255,.92); }
+.nhead { display: flex; align-items: center; gap: 6px; font-size: 10px; }
+.nhead .m { margin-left: auto; }
+.appicon { position: relative; width: 20px; height: 20px; border-radius: 6px; background: linear-gradient(160deg, #4feec3, #87DE5A 50%, #56b107); }
+.appicon::after { content: ""; position: absolute; inset: 5px; border-radius: 50%; border: 2.4px solid #fff; }
+.lockbtns { position: absolute; z-index: 2; left: 34px; right: 34px; bottom: 34px; display: flex; justify-content: space-between; }
+.lockbtns .rbtn { width: 38px; height: 38px; background: rgba(20,20,30,.35); }
+
+/* home */
+.homehead { display: flex; flex-direction: column; align-items: center; margin-top: 4px; text-align: center; }
+.city { font-size: 13px; font-weight: 500; }
+.temp { font-size: 54px; font-weight: 200; line-height: 1; letter-spacing: -.02em; margin-left: 10px; }
+.cond { font-size: 10.5px; color: rgba(255,255,255,.88); }
+.hours { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 8px 4px; text-align: center; }
+.hours div { display: flex; flex-direction: column; gap: 1px; font-size: 9px; }
+.hours span { color: rgba(255,255,255,.72); }
+.hours b { font-weight: 500; font-size: 11px; }
+.hours i { font-style: normal; color: #A5CDFF; font-size: 8.5px; min-height: 11px; }
+.gap { display: flex; flex-direction: column; gap: 6px; background: rgba(125,180,255,.13); }
+.mini-outfit { display: flex; flex-direction: column; gap: 4px; }
+
+/* closet progress */
+.prog { display: flex; flex-direction: column; gap: 8px; }
+.bigline { display: flex; align-items: baseline; gap: 8px; }
+.big { font-size: 38px; font-weight: 300; line-height: 1; }
+.meter { position: relative; height: 8px; border-radius: 4px; background: rgba(255,255,255,.14); }
+.meter .fill { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: linear-gradient(90deg, #4feec3, #87DE5A); }
+.meter i { position: absolute; top: -2px; width: 2px; height: 12px; margin-left: -1px; background: #16213b; }
+.ticks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); font-size: 9px; color: rgba(255,255,255,.62); margin-top: -4px; }
+.ticks span { text-align: right; }
+.miles { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 10px; }
+.miles li { display: flex; align-items: center; gap: 6px; color: rgba(255,255,255,.62); }
+.miles li b { width: 14px; height: 14px; flex: none; border-radius: 50%; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.3); }
+.miles li.done { color: rgba(255,255,255,.9); }
+.miles li.done b { background: #34D399; border-color: #34D399; color: #062b1f; }
+.miles li.next { color: #fff; font-weight: 500; }
+.miles li.next b { border: 2px solid #87DE5A; }
+.nextbest { display: flex; align-items: center; gap: 8px; }
+.nextbest > div { flex: 1; min-width: 0; }
+.nextbest b { font-size: 11px; font-weight: 600; }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.tile { height: 62px; border-radius: 14px; display: grid; place-items: center; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); }
+
+/* wear-to-add */
+.ocard { display: flex; flex-direction: column; gap: 8px; padding: 12px; background: rgba(6,40,80,.3); }
+.ohead { display: flex; justify-content: space-between; align-items: center; font-size: 10px; }
+.badge { padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2); font-weight: 500; }
+.score { font-weight: 600; font-size: 12px; }
+.pieces { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.pc { display: grid; grid-template-rows: 54px auto; justify-items: center; align-items: center; gap: 3px; padding: 6px 2px; border-radius: 14px; background: rgba(255,255,255,.08); font-size: 8.5px; color: rgba(255,255,255,.85); text-align: center; }
+.underlink { text-align: center; font-size: 10.5px; font-weight: 500; color: rgba(255,255,255,.85); padding: 3px 0; display: flex; justify-content: center; gap: 5px; align-items: center; }
+.isnew { outline: 1.5px dashed #7DD3FC; outline-offset: 3px; border-radius: 10px; }
+.slotrow { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 14px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); }
+.slotrow .lab { font-size: 8.5px; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.6); width: 44px; flex: none; }
+.slotrow .nm { flex: 1; min-width: 0; font-size: 10.5px; font-weight: 500; }
+.slotrow .nm em { display: block; font-style: normal; font-size: 9px; color: #6EE7B7; font-weight: 500; }
+.snaprow { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 9px; border-radius: 14px; border: 1.5px dashed rgba(255,255,255,.35); font-size: 10.5px; font-weight: 500; }
+
+@media (max-width: 960px) {
+  .board { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .notes { max-width: none; }
+}
+@media (max-width: 760px) {
+  .finds, .evid { grid-template-columns: minmax(0, 1fr); }
+  .rank { grid-template-columns: minmax(0, 1fr); }
+  .skip li { grid-template-columns: minmax(0, 1fr); }
+  .fig { padding: 16px; }
+}
+@media (max-width: 520px) {
+  .board { padding: 16px 10px; border-radius: 22px; }
+  .results { grid-template-columns: minmax(0, 1.2fr) repeat(3, minmax(0, 1fr)); }
+  .results .rl { font-size: .84rem; }
+  .plan > li { grid-template-columns: 30px minmax(0, 1fr); padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<!--gen:SPRITE--><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<linearGradient id="gw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBFBF8"/><stop offset="1" stop-color="#D8D5CB"/></linearGradient>
+<linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5A7CA8"/><stop offset="1" stop-color="#2D4870"/></linearGradient>
+<linearGradient id="gk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A4B52"/><stop offset="1" stop-color="#1F2024"/></linearGradient>
+<linearGradient id="go" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#83935B"/><stop offset="1" stop-color="#55623A"/></linearGradient>
+<linearGradient id="gt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BC8752"/><stop offset="1" stop-color="#7C532E"/></linearGradient>
+<linearGradient id="gc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CDA36F"/><stop offset="1" stop-color="#946C3D"/></linearGradient>
+<linearGradient id="gy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7CB57"/><stop offset="1" stop-color="#D99C1C"/></linearGradient>
+<linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B4BAC3"/><stop offset="1" stop-color="#7A818B"/></linearGradient>
+<linearGradient id="gcr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EFE7D5"/><stop offset="1" stop-color="#C6BAA0"/></linearGradient>
+<linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B5544A"/><stop offset="1" stop-color="#782C25"/></linearGradient>
+<linearGradient id="gn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3E5580"/><stop offset="1" stop-color="#1D2B47"/></linearGradient>
+<linearGradient id="gs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9BCA5"/><stop offset="1" stop-color="#70846C"/></linearGradient>
+<linearGradient id="gsn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DEDEDA"/></linearGradient>
+<symbol id="tee" viewBox="2 3 20 18"><path d="M9 4 L4.5 6.5 L3 10 L6 11.5 L6.5 10.5 V20 H17.5 V10.5 L18 11.5 L21 10 L19.5 6.5 L15 4 C14 5.8 10 5.8 9 4 Z"/><path d="M9 4 C10 5.8 14 5.8 15 4" fill="none" stroke="currentColor" stroke-width=".45"/></symbol>
+<symbol id="shirt" viewBox="2.5 3 20 18"><path d="M9 4 L5 6.2 L3.5 13 L6 13.5 V20 H18 V13.5 L20.5 13 L19 6.2 L15 4 L12 7.5 Z"/><path d="M12 7.5 V20 M9 4 L12 7.5 L15 4" fill="none" stroke="currentColor" stroke-width=".45"/></symbol>
+<symbol id="jacket" viewBox="2.5 3 20 18"><path d="M9 4 L4.5 6.5 L3.5 13 L6 13.5 V20 H18 V13.5 L20.5 13 L19.5 6.5 L15 4 L12 9 Z"/><path d="M12 9 V20 M6.5 15.5 H9 M15 15.5 H17.5 M9 4 L12 9 L15 4" fill="none" stroke="currentColor" stroke-width=".45"/></symbol>
+<symbol id="rain" viewBox="2.5 4.5 20 16.5"><path d="M8.5 5.5 L4.5 7.5 L3.5 13.5 L6 14 V20 H18 V14 L20.5 13.5 L19.5 7.5 L15.5 5.5 C14.5 9 9.5 9 8.5 5.5 Z"/><path d="M12 9 V20 M8.5 5.5 C9.5 9 14.5 9 15.5 5.5" fill="none" stroke="currentColor" stroke-width=".45"/></symbol>
+<symbol id="sweater" viewBox="2 3.5 20 17"><path d="M9 4.5 L4.5 6.5 L3 12 L5.8 13 V19.5 H18.2 V13 L21 12 L19.5 6.5 L15 4.5 C14 6.6 10 6.6 9 4.5 Z"/><path d="M5.8 17.5 H18.2 M9 4.5 C10 6.6 14 6.6 15 4.5" fill="none" stroke="currentColor" stroke-width=".45"/></symbol>
+<symbol id="hoodie" viewBox="2 4.5 20 16.5"><path d="M8.5 5.5 L4.5 7.5 L3 12.5 L6 13.5 V20 H18 V13.5 L21 12.5 L19.5 7.5 L15.5 5.5 C14.5 9 9.5 9 8.5 5.5 Z"/><path d="M8.5 15.5 H15.5 M10.5 8.5 V11 M13.5 8.5 V11 M8.5 5.5 C9.5 9 14.5 9 15.5 5.5" fill="none" stroke="currentColor" stroke-width=".45"/></symbol>
+<symbol id="jeans" viewBox="3 3 18 19"><path d="M6 4 H18 L17 21 H13.6 L12 11 L10.4 21 H7 Z"/><path d="M6 7 H18 M8 9 L9.5 10.5 M16 9 L14.5 10.5" fill="none" stroke="currentColor" stroke-width=".45"/></symbol>
+<symbol id="trousers" viewBox="3 3 18 19"><path d="M6.5 4 H17.5 L16.8 21 H13.4 L12 10.5 L10.6 21 H7.2 Z"/><path d="M6.6 6.8 H17.4" fill="none" stroke="currentColor" stroke-width=".45"/></symbol>
+<symbol id="sneaker" viewBox="2 9 20 10"><path d="M3 17.5 V12.8 C3 12.2 3.5 11.8 4.3 11.8 H6.8 L9.8 14.2 H14.6 C18.2 14.2 21 15.2 21 17 V17.5 Z"/><path d="M3 15.8 H21 M6.8 11.8 L8.4 13.6 M8.6 12.4 L10.2 14.2" fill="none" stroke="currentColor" stroke-width=".45"/></symbol>
+<symbol id="boot" viewBox="5 3 16 17.5"><path d="M6.5 4 H10.5 V13 C10.5 14.8 12.8 15.4 15.8 16 C18.4 16.5 20 16.9 20 18.4 V19.5 H6.5 Z"/><path d="M6.5 8 H10.5 M6.5 17 H20" fill="none" stroke="currentColor" stroke-width=".45"/></symbol>
+<symbol id="coat" viewBox="3 2.5 18 19.5"><path d="M9 3.5 L5 6 L4 21 H20 L19 6 L15 3.5 L12 8.5 Z"/><path d="M12 8.5 V21 M6.5 13 H17.5" fill="none" stroke="currentColor" stroke-width=".45"/></symbol>
+</defs></svg><!--/gen:SPRITE-->
+
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Ojo · closet photos · November 2026</p>
+    <h1>Getting people to photograph their closet</h1>
+    <p class="lede col">Adding a piece takes six screens and about 80 seconds, and Ojo gives nothing back until a top, a bottom and shoes are in. Most people stop after two. Three changes do most of the work: make the first three pieces pay off on day one, make every piece after that cheaper, and ask for a piece when tomorrow's weather needs it.</p>
+    <div class="results" role="table" aria-label="Modeled results, first 30 days after sign-up">
+      <div class="hd" role="columnheader">First 30 days</div><div class="hd" role="columnheader">Today</div><div class="hd" role="columnheader">Quick wins, 8.5 days</div><div class="hd" role="columnheader">Full plan, 27 days</div>
+      <div class="rl" role="rowheader">Sign-ups whose closet can make an outfit</div><div class="v" role="cell"><span data-k="T_READY">6%</span></div><div class="v" role="cell"><span data-k="QW_READY">33%</span></div><div class="v last" role="cell"><span data-k="ST_READY">47%</span></div>
+      <div class="rl" role="rowheader">Median pieces, people who add any</div><div class="v" role="cell"><span data-k="T_MED">2</span></div><div class="v" role="cell"><span data-k="QW_MED">5</span></div><div class="v last" role="cell"><span data-k="ST_MED">11</span></div>
+      <div class="rl" role="rowheader">Sign-ups past 20 pieces</div><div class="v" role="cell"><span data-k="T_P20">0.4%</span></div><div class="v" role="cell"><span data-k="QW_P20">2.6%</span></div><div class="v last" role="cell"><span data-k="ST_P20">14%</span></div>
+    </div>
+    <p class="fine col">Simulated first month after sign-up: <span data-k="DRAWS">300</span> sets of assumptions × <span data-k="USERS">4,000</span> simulated people each. The Today column is a modeled baseline, because Ojo has no analytics yet. The ranking of ideas holds across the whole assumption range, and the script in the last section swaps in real numbers.</p>
+  </div>
+</header>
+
+<section id="plan">
+  <div class="wrap">
+    <div class="sechead">
+      <p class="eyebrow">The plan</p>
+      <h2>What to build, in order</h2>
+      <p class="col fine">Steps 1 to 3 ship over the air, so none of them waits on App Review. Build days assume one developer who knows the codebase. Each idea keeps the same name in the charts and mockups below.</p>
+    </div>
+    <ol class="plan">
+      <li><h3>Quick wins <span>8.5 build days</span></h3><p>A faster add flow, a first outfit in onboarding, and weather-gap photo prompts. Sign-ups whose closet can make an outfit go from <span data-k="T_READY">6%</span> to <span data-k="QW_READY">33%</span>, and the share who add any piece goes from <span data-k="T_ACT">30%</span> to <span data-k="QW_ACT">48%</span>.</p></li>
+      <li><h3>Capture engine <span>10 build days</span></h3><p>Rapid capture and batch import from Photos, which share one review screen. This is the volume step: the median closet among people who add anything goes from <span data-k="QW_MED">5</span> to <span data-k="S4_MED">10</span> pieces.</p></li>
+      <li><h3>Keep it growing <span>8.5 build days</span></h3><p>A progress meter with milestones, and wear-to-add mornings. The plan ends at <span data-k="ST_READY">47%</span> of sign-ups with a working closet and a median of <span data-k="ST_MED">11</span> pieces among people who add any.</p></li>
+      <li class="later"><h3>Later <span>with the next App Store build</span></h3><p>Flat-lay capture and sharing to Ojo from shops both need native work. Revisit the Pro-week reward, a free week of Ojo Pro at 25 pieces, once people regularly pass 20 pieces: on top of the plan it lifts Pro buyers from <span data-k="ST_PRO">2.5</span> to <span data-k="SP_PRO">6.0</span> per 1,000 sign-ups.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section id="why">
+  <div class="wrap">
+    <div class="sechead">
+      <p class="eyebrow">Diagnosis</p>
+      <h2>Where people stop today</h2>
+      <p class="col fine">Read from the code on main and the dev database. The dev database holds 15 test accounts, so treat its numbers as a sanity check, not evidence.</p>
+    </div>
+    <figure class="fig">
+      <div class="scroll-x"><!--gen:DIAGRAM--><svg class="diagram" viewBox="0 0 1000 300" role="img" aria-label="Today each piece is a seven-step round trip that ends back on the Closet tab, about 78 seconds a piece. Rapid capture keeps the camera open and reviews everything once, about 24 seconds a piece.">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#8C98B2" stroke="none"/></marker><marker id="ahs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#7DD3FC" stroke="none"/></marker></defs>
+<text x="0" y="20" class="d-h">Today, every piece</text><text x="1000" y="20" text-anchor="end" class="d-m">about 78 s a piece in Ojo's dev data</text>
+<g class="d-row">
+<rect x="0" y="36" width="118" height="48" rx="10" class="bx"/><text x="59" y="56" text-anchor="middle">Tap +</text><text x="59" y="72" text-anchor="middle" class="d-s">on Closet</text>
+<rect x="147" y="36" width="118" height="48" rx="10" class="bx"/><text x="206" y="56" text-anchor="middle">Alert</text><text x="206" y="72" text-anchor="middle" class="d-s">Use Photo?</text>
+<rect x="294" y="36" width="118" height="48" rx="10" class="bx"/><text x="353" y="56" text-anchor="middle">Camera</text><text x="353" y="72" text-anchor="middle" class="d-s">shoot</text>
+<rect x="441" y="36" width="118" height="48" rx="10" class="bx"/><text x="500" y="56" text-anchor="middle">Crop</text><text x="500" y="72" text-anchor="middle" class="d-s">drag, Use Photo</text>
+<rect x="588" y="36" width="118" height="48" rx="10" class="bx"/><text x="647" y="56" text-anchor="middle">Form</text><text x="647" y="72" text-anchor="middle" class="d-s">11 fields</text>
+<rect x="735" y="36" width="118" height="48" rx="10" class="bx"/><text x="794" y="56" text-anchor="middle">Save</text><text x="794" y="72" text-anchor="middle" class="d-s">upload waits</text>
+<rect x="882" y="36" width="118" height="48" rx="10" class="bx"/><text x="941" y="56" text-anchor="middle">Closet tab</text><text x="941" y="72" text-anchor="middle" class="d-s">camera closed</text>
+<line x1="118" y1="60" x2="145" y2="60" marker-end="url(#ah)"/><line x1="265" y1="60" x2="292" y2="60" marker-end="url(#ah)"/><line x1="412" y1="60" x2="439" y2="60" marker-end="url(#ah)"/>
+<line x1="559" y1="60" x2="586" y2="60" marker-end="url(#ah)"/><line x1="706" y1="60" x2="733" y2="60" marker-end="url(#ah)"/><line x1="853" y1="60" x2="880" y2="60" marker-end="url(#ah)"/>
+<path d="M941 84 V112 H59 V88" fill="none" marker-end="url(#ah)"/>
+<text x="500" y="130" text-anchor="middle" class="d-m">the next piece starts over from the + button</text>
+</g>
+<text x="0" y="178" class="d-h new">Rapid capture</text><text x="1000" y="178" text-anchor="end" class="d-m">about 24 s a piece, modeled</text>
+<g class="d-row new">
+<rect x="0" y="206" width="170" height="48" rx="10" class="bx"/><text x="85" y="226" text-anchor="middle">Add</text><text x="85" y="242" text-anchor="middle" class="d-s">camera opens</text>
+<rect x="270" y="206" width="170" height="48" rx="10" class="bx"/><text x="355" y="226" text-anchor="middle">Shoot</text><text x="355" y="242" text-anchor="middle" class="d-s">put it down, next</text>
+<rect x="540" y="206" width="170" height="48" rx="10" class="bx"/><text x="625" y="226" text-anchor="middle">Review once</text><text x="625" y="242" text-anchor="middle" class="d-s">unsure pieces first</text>
+<rect x="810" y="206" width="190" height="48" rx="10" class="bx"/><text x="905" y="226" text-anchor="middle">Add 11 pieces</text><text x="905" y="242" text-anchor="middle" class="d-s">uploads in the background</text>
+<line x1="170" y1="230" x2="268" y2="230" marker-end="url(#ahs)"/><line x1="440" y1="230" x2="538" y2="230" marker-end="url(#ahs)"/><line x1="710" y1="230" x2="808" y2="230" marker-end="url(#ahs)"/>
+<path d="M395 206 C395 176 315 176 315 202" fill="none" marker-end="url(#ahs)"/>
+<text x="355" y="282" text-anchor="middle" class="d-m">labels run behind, with the classifier Ojo ships today</text>
+</g>
+</svg><!--/gen:DIAGRAM--></div>
+      <figcaption>Each piece is a round trip. Saving lands on the Closet tab with the camera closed, so the second piece starts over from the + button and an alert.</figcaption>
+    </figure>
+    <div class="finds">
+      <div><h3>Every piece is a round trip</h3><p><code>CameraPage.tsx</code> sends you to the Closet tab after each save, and there's no "add another". The crop step runs on every piece, even when the photo is already framed. In the dev database the median gap between two pieces in one sitting is 78 seconds.</p></div>
+      <div><h3>Onboarding builds an empty closet</h3><p>Step 3 asks for a closet name ("My Wardrobe") and never asks for a piece. The first real payoff, an outfit made from your own clothes, needs a top, a bottom and shoes, and nothing points people at those three.</p></div>
+      <div><h3>Gap cards assume you don't own the coat</h3><p><code>wardrobeGaps.ts</code> says "consider adding one" and offers Shop. Most people own a coat; Ojo just hasn't seen it. The most relevant prompt Ojo has points at the wrong action.</p></div>
+      <div><h3>The payoff is invisible</h3><p>The empty closet says "No pieces yet". Nothing shows what the next piece unlocks, how many outfits the closet can make, or that three pieces are enough to start.</p></div>
+    </div>
+    <p class="col" style="color:var(--ink-2)">The category has the same problem. Business of Fashion reported that virtual closets had failed to catch on because of the setup work, and Finery's answer was importing purchase history: its users arrived with 250 to 300 items. Indyx estimates about two minutes per item, roughly 5.5 hours for its average 166-piece wardrobe, and its co-founder logged 15 items in her first hour.</p>
+  </div>
+</section>
+
+<section id="models">
+  <div class="wrap">
+    <div class="sechead">
+      <p class="eyebrow">The models</p>
+      <h2>Thirteen ideas, simulated</h2>
+      <p class="col" style="color:var(--ink-2)">Each simulated person owns some clothes, has some patience per sitting and some interest, and opens the app on a typical iOS retention curve. A sitting yields their patience divided by the seconds a piece costs. Each idea works one of three ways: it makes adding a piece easier, makes adding feel more rewarding so people keep going, or asks at a moment when people are likely to say yes. Every idea runs against today on the same simulated people, and the whole comparison repeats across <span data-k="DRAWS">300</span> assumption sets drawn from the ranges in the last section. Gains are in percentage points of everyone who signs up: +10 points means 10 more people out of every 100.</p>
+    </div>
+    <figure class="fig">
+      <div class="scroll-x"><!--gen:CHART_DOTS--><svg class="chart" viewBox="0 0 1000 576" role="img" aria-label="How much each of 13 ideas adds, most likely value and likely range across 300 assumption sets. The first outfit in onboarding adds the most sign-ups with a working closet; rapid capture adds the most pieces.">
+<circle cx="6" cy="14" r="5.5" fill="var(--ability)"/><text x="18" y="18" class="c-lg">Makes adding easier</text>
+<circle cx="206" cy="14" r="5.5" fill="var(--motivation)"/><text x="218" y="18" class="c-lg">Makes it more rewarding</text>
+<circle cx="406" cy="14" r="5.5" fill="var(--trigger)"/><text x="418" y="18" class="c-lg">Asks at the right time</text>
+<text x="1000" y="18" text-anchor="end" class="c-mu">dot = most likely · bar = likely range</text>
+<text x="350" y="52" class="c-h">Closet makes an outfit</text>
+<text x="350" y="66" class="c-mu">more sign-ups, in percentage points</text>
+<text x="700" y="52" class="c-h">Pieces per sign-up</text>
+<text x="700" y="66" class="c-mu">more pieces, by day 30</text>
+<line x1="350.0" y1="72" x2="350.0" y2="542" class="c-axis"/><text x="350.0" y="560" text-anchor="middle" class="c-tick">0</text>
+<line x1="430.6" y1="72" x2="430.6" y2="542" class="c-grid"/><text x="430.6" y="560" text-anchor="middle" class="c-tick">+5</text>
+<line x1="511.1" y1="72" x2="511.1" y2="542" class="c-grid"/><text x="511.1" y="560" text-anchor="middle" class="c-tick">+10</text>
+<line x1="591.7" y1="72" x2="591.7" y2="542" class="c-grid"/><text x="591.7" y="560" text-anchor="middle" class="c-tick">+15</text>
+<line x1="700.0" y1="72" x2="700.0" y2="542" class="c-axis"/><text x="700.0" y="560" text-anchor="middle" class="c-tick">0</text>
+<line x1="796.7" y1="72" x2="796.7" y2="542" class="c-grid"/><text x="796.7" y="560" text-anchor="middle" class="c-tick">+1</text>
+<line x1="893.3" y1="72" x2="893.3" y2="542" class="c-grid"/><text x="893.3" y="560" text-anchor="middle" class="c-tick">+2</text>
+<line x1="990.0" y1="72" x2="990.0" y2="542" class="c-grid"/><text x="990.0" y="560" text-anchor="middle" class="c-tick">+3</text>
+<text x="0" y="90.0" class="c-lbl">First outfit in onboarding</text>
+<text x="0" y="105.0" class="c-mu">2.5 build days · ships over the air</text>
+<g class="mk" tabindex="0" role="img" aria-label="First outfit in onboarding: +13.5 points of sign-ups (likely +10.9 to +16.8)" data-tip="First outfit in onboarding: +13.5 points of sign-ups (likely +10.9 to +16.8)"><rect x="525.2" y="89.0" width="95.5" height="6" rx="3" fill="var(--motivation)" opacity=".38"/><circle cx="568.1" cy="92.0" r="5.5" fill="var(--motivation)" stroke="var(--panel)" stroke-width="2"/><rect x="346" y="76.0" width="298" height="32" fill="transparent"/></g>
+<text x="628.7" y="96.0" class="c-val">+13.5</text>
+<g class="mk" tabindex="0" role="img" aria-label="First outfit in onboarding: +0.7 pieces per sign-up (likely +0.5 to +0.9)" data-tip="First outfit in onboarding: +0.7 pieces per sign-up (likely +0.5 to +0.9)"><rect x="744.6" y="89.0" width="39.9" height="6" rx="3" fill="var(--motivation)" opacity=".38"/><circle cx="764.6" cy="92.0" r="5.5" fill="var(--motivation)" stroke="var(--panel)" stroke-width="2"/><rect x="696" y="76.0" width="298" height="32" fill="transparent"/></g>
+<text x="0" y="126.0" class="c-lbl">Rapid capture</text>
+<text x="0" y="141.0" class="c-mu">7 build days · ships over the air</text>
+<line x1="0" y1="110.0" x2="1000" y2="110.0" class="c-row"/>
+<g class="mk" tabindex="0" role="img" aria-label="Rapid capture: +9.6 points of sign-ups (likely +7.3 to +12.8)" data-tip="Rapid capture: +9.6 points of sign-ups (likely +7.3 to +12.8)"><rect x="468.0" y="125.0" width="87.5" height="6" rx="3" fill="var(--ability)" opacity=".38"/><circle cx="504.5" cy="128.0" r="5.5" fill="var(--ability)" stroke="var(--panel)" stroke-width="2"/><rect x="346" y="112.0" width="298" height="32" fill="transparent"/></g>
+<text x="563.5" y="132.0" class="c-val">+9.6</text>
+<g class="mk" tabindex="0" role="img" aria-label="Rapid capture: +1.9 pieces per sign-up (likely +1.3 to +2.7)" data-tip="Rapid capture: +1.9 pieces per sign-up (likely +1.3 to +2.7)"><rect x="827.4" y="125.0" width="131.6" height="6" rx="3" fill="var(--ability)" opacity=".38"/><circle cx="879.6" cy="128.0" r="5.5" fill="var(--ability)" stroke="var(--panel)" stroke-width="2"/><rect x="696" y="112.0" width="298" height="32" fill="transparent"/></g>
+<text x="966.9" y="132.0" class="c-val">+1.9</text>
+<text x="0" y="162.0" class="c-lbl">Weather-gap photo prompts</text>
+<text x="0" y="177.0" class="c-mu">3 build days · ships over the air</text>
+<line x1="0" y1="146.0" x2="1000" y2="146.0" class="c-row"/>
+<g class="mk" tabindex="0" role="img" aria-label="Weather-gap photo prompts: +8.3 points of sign-ups (likely +5.8 to +11.4)" data-tip="Weather-gap photo prompts: +8.3 points of sign-ups (likely +5.8 to +11.4)"><rect x="443.0" y="161.0" width="91.3" height="6" rx="3" fill="var(--trigger)" opacity=".38"/><circle cx="484.1" cy="164.0" r="5.5" fill="var(--trigger)" stroke="var(--panel)" stroke-width="2"/><rect x="346" y="148.0" width="298" height="32" fill="transparent"/></g>
+<text x="542.3" y="168.0" class="c-val">+8.3</text>
+<g class="mk" tabindex="0" role="img" aria-label="Weather-gap photo prompts: +0.5 pieces per sign-up (likely +0.4 to +0.8)" data-tip="Weather-gap photo prompts: +0.5 pieces per sign-up (likely +0.4 to +0.8)"><rect x="736.1" y="161.0" width="37.9" height="6" rx="3" fill="var(--trigger)" opacity=".38"/><circle cx="752.4" cy="164.0" r="5.5" fill="var(--trigger)" stroke="var(--panel)" stroke-width="2"/><rect x="696" y="148.0" width="298" height="32" fill="transparent"/></g>
+<text x="0" y="198.0" class="c-lbl">Flat-lay, several pieces per photo</text>
+<text x="0" y="213.0" class="c-mu">10 build days · needs an App Store build</text>
+<line x1="0" y1="182.0" x2="1000" y2="182.0" class="c-row"/>
+<g class="mk" tabindex="0" role="img" aria-label="Flat-lay, several pieces per photo: +6.5 points of sign-ups (likely +4.6 to +8.9)" data-tip="Flat-lay, several pieces per photo: +6.5 points of sign-ups (likely +4.6 to +8.9)"><rect x="423.7" y="197.0" width="69.0" height="6" rx="3" fill="var(--ability)" opacity=".38"/><circle cx="454.1" cy="200.0" r="5.5" fill="var(--ability)" stroke="var(--panel)" stroke-width="2"/><rect x="346" y="184.0" width="298" height="32" fill="transparent"/></g>
+<g class="mk" tabindex="0" role="img" aria-label="Flat-lay, several pieces per photo: +1.4 pieces per sign-up (likely +1.0 to +2.0)" data-tip="Flat-lay, several pieces per photo: +1.4 pieces per sign-up (likely +1.0 to +2.0)"><rect x="792.6" y="197.0" width="100.8" height="6" rx="3" fill="var(--ability)" opacity=".38"/><circle cx="831.9" cy="200.0" r="5.5" fill="var(--ability)" stroke="var(--panel)" stroke-width="2"/><rect x="696" y="184.0" width="298" height="32" fill="transparent"/></g>
+<text x="901.4" y="204.0" class="c-val">+1.4</text>
+<text x="0" y="234.0" class="c-lbl">Batch import from Photos</text>
+<text x="0" y="249.0" class="c-mu">6 build days · ships over the air</text>
+<line x1="0" y1="218.0" x2="1000" y2="218.0" class="c-row"/>
+<g class="mk" tabindex="0" role="img" aria-label="Batch import from Photos: +5.2 points of sign-ups (likely +3.6 to +7.3)" data-tip="Batch import from Photos: +5.2 points of sign-ups (likely +3.6 to +7.3)"><rect x="407.2" y="233.0" width="60.5" height="6" rx="3" fill="var(--ability)" opacity=".38"/><circle cx="433.6" cy="236.0" r="5.5" fill="var(--ability)" stroke="var(--panel)" stroke-width="2"/><rect x="346" y="220.0" width="298" height="32" fill="transparent"/></g>
+<g class="mk" tabindex="0" role="img" aria-label="Batch import from Photos: +0.7 pieces per sign-up (likely +0.4 to +1.0)" data-tip="Batch import from Photos: +0.7 pieces per sign-up (likely +0.4 to +1.0)"><rect x="740.7" y="233.0" width="53.8" height="6" rx="3" fill="var(--ability)" opacity=".38"/><circle cx="764.2" cy="236.0" r="5.5" fill="var(--ability)" stroke="var(--panel)" stroke-width="2"/><rect x="696" y="220.0" width="298" height="32" fill="transparent"/></g>
+<text x="0" y="270.0" class="c-lbl">Progress meter and milestones</text>
+<text x="0" y="285.0" class="c-mu">3.5 build days · ships over the air</text>
+<line x1="0" y1="254.0" x2="1000" y2="254.0" class="c-row"/>
+<g class="mk" tabindex="0" role="img" aria-label="Progress meter and milestones: +5.0 points of sign-ups (likely +3.7 to +6.7)" data-tip="Progress meter and milestones: +5.0 points of sign-ups (likely +3.7 to +6.7)"><rect x="410.0" y="269.0" width="47.6" height="6" rx="3" fill="var(--motivation)" opacity=".38"/><circle cx="431.0" cy="272.0" r="5.5" fill="var(--motivation)" stroke="var(--panel)" stroke-width="2"/><rect x="346" y="256.0" width="298" height="32" fill="transparent"/></g>
+<g class="mk" tabindex="0" role="img" aria-label="Progress meter and milestones: +0.2 pieces per sign-up (likely +0.2 to +0.4)" data-tip="Progress meter and milestones: +0.2 pieces per sign-up (likely +0.2 to +0.4)"><rect x="714.6" y="269.0" width="25.2" height="6" rx="3" fill="var(--motivation)" opacity=".38"/><circle cx="723.4" cy="272.0" r="5.5" fill="var(--motivation)" stroke="var(--panel)" stroke-width="2"/><rect x="696" y="256.0" width="298" height="32" fill="transparent"/></g>
+<text x="0" y="306.0" class="c-lbl">Wear-to-add mornings</text>
+<text x="0" y="321.0" class="c-mu">5 build days · ships over the air</text>
+<line x1="0" y1="290.0" x2="1000" y2="290.0" class="c-row"/>
+<g class="mk" tabindex="0" role="img" aria-label="Wear-to-add mornings: +4.9 points of sign-ups (likely +3.2 to +6.8)" data-tip="Wear-to-add mornings: +4.9 points of sign-ups (likely +3.2 to +6.8)"><rect x="401.1" y="305.0" width="59.2" height="6" rx="3" fill="var(--trigger)" opacity=".38"/><circle cx="428.1" cy="308.0" r="5.5" fill="var(--trigger)" stroke="var(--panel)" stroke-width="2"/><rect x="346" y="292.0" width="298" height="32" fill="transparent"/></g>
+<g class="mk" tabindex="0" role="img" aria-label="Wear-to-add mornings: +0.7 pieces per sign-up (likely +0.5 to +0.9)" data-tip="Wear-to-add mornings: +0.7 pieces per sign-up (likely +0.5 to +0.9)"><rect x="747.7" y="305.0" width="35.7" height="6" rx="3" fill="var(--trigger)" opacity=".38"/><circle cx="764.2" cy="308.0" r="5.5" fill="var(--trigger)" stroke="var(--panel)" stroke-width="2"/><rect x="696" y="292.0" width="298" height="32" fill="transparent"/></g>
+<text x="0" y="342.0" class="c-lbl">Faster add flow</text>
+<text x="0" y="357.0" class="c-mu">3 build days · ships over the air</text>
+<line x1="0" y1="326.0" x2="1000" y2="326.0" class="c-row"/>
+<g class="mk" tabindex="0" role="img" aria-label="Faster add flow: +4.7 points of sign-ups (likely +3.3 to +6.5)" data-tip="Faster add flow: +4.7 points of sign-ups (likely +3.3 to +6.5)"><rect x="403.1" y="341.0" width="51.2" height="6" rx="3" fill="var(--ability)" opacity=".38"/><circle cx="426.1" cy="344.0" r="5.5" fill="var(--ability)" stroke="var(--panel)" stroke-width="2"/><rect x="346" y="328.0" width="298" height="32" fill="transparent"/></g>
+<g class="mk" tabindex="0" role="img" aria-label="Faster add flow: +0.7 pieces per sign-up (likely +0.4 to +1.0)" data-tip="Faster add flow: +0.7 pieces per sign-up (likely +0.4 to +1.0)"><rect x="742.5" y="341.0" width="54.4" height="6" rx="3" fill="var(--ability)" opacity=".38"/><circle cx="764.6" cy="344.0" r="5.5" fill="var(--ability)" stroke="var(--panel)" stroke-width="2"/><rect x="696" y="328.0" width="298" height="32" fill="transparent"/></g>
+<text x="804.9" y="348.0" class="c-val">+0.7</text>
+<text x="0" y="378.0" class="c-lbl">Share to Ojo from shops</text>
+<text x="0" y="393.0" class="c-mu">7 build days · needs an App Store build</text>
+<line x1="0" y1="362.0" x2="1000" y2="362.0" class="c-row"/>
+<g class="mk" tabindex="0" role="img" aria-label="Share to Ojo from shops: +3.3 points of sign-ups (likely +1.9 to +5.1)" data-tip="Share to Ojo from shops: +3.3 points of sign-ups (likely +1.9 to +5.1)"><rect x="381.0" y="377.0" width="51.6" height="6" rx="3" fill="var(--ability)" opacity=".38"/><circle cx="403.4" cy="380.0" r="5.5" fill="var(--ability)" stroke="var(--panel)" stroke-width="2"/><rect x="346" y="364.0" width="298" height="32" fill="transparent"/></g>
+<g class="mk" tabindex="0" role="img" aria-label="Share to Ojo from shops: +0.4 pieces per sign-up (likely +0.2 to +0.6)" data-tip="Share to Ojo from shops: +0.4 pieces per sign-up (likely +0.2 to +0.6)"><rect x="722.2" y="377.0" width="36.1" height="6" rx="3" fill="var(--ability)" opacity=".38"/><circle cx="738.5" cy="380.0" r="5.5" fill="var(--ability)" stroke="var(--panel)" stroke-width="2"/><rect x="696" y="364.0" width="298" height="32" fill="transparent"/></g>
+<text x="0" y="414.0" class="c-lbl">Forward order emails</text>
+<text x="0" y="429.0" class="c-mu">15 build days · ships over the air</text>
+<line x1="0" y1="398.0" x2="1000" y2="398.0" class="c-row"/>
+<g class="mk" tabindex="0" role="img" aria-label="Forward order emails: +2.5 points of sign-ups (likely +1.5 to +4.0)" data-tip="Forward order emails: +2.5 points of sign-ups (likely +1.5 to +4.0)"><rect x="373.8" y="413.0" width="41.5" height="6" rx="3" fill="var(--ability)" opacity=".38"/><circle cx="389.5" cy="416.0" r="5.5" fill="var(--ability)" stroke="var(--panel)" stroke-width="2"/><rect x="346" y="400.0" width="298" height="32" fill="transparent"/></g>
+<g class="mk" tabindex="0" role="img" aria-label="Forward order emails: +0.3 pieces per sign-up (likely +0.2 to +0.5)" data-tip="Forward order emails: +0.3 pieces per sign-up (likely +0.2 to +0.5)"><rect x="716.8" y="413.0" width="30.6" height="6" rx="3" fill="var(--ability)" opacity=".38"/><circle cx="727.6" cy="416.0" r="5.5" fill="var(--ability)" stroke="var(--panel)" stroke-width="2"/><rect x="696" y="400.0" width="298" height="32" fill="transparent"/></g>
+<text x="0" y="450.0" class="c-lbl">Barcode scan</text>
+<text x="0" y="465.0" class="c-mu">6 build days · ships over the air</text>
+<line x1="0" y1="434.0" x2="1000" y2="434.0" class="c-row"/>
+<g class="mk" tabindex="0" role="img" aria-label="Barcode scan: +1.1 points of sign-ups (likely +0.6 to +2.0)" data-tip="Barcode scan: +1.1 points of sign-ups (likely +0.6 to +2.0)"><rect x="359.2" y="449.0" width="22.6" height="6" rx="3" fill="var(--ability)" opacity=".38"/><circle cx="367.7" cy="452.0" r="5.5" fill="var(--ability)" stroke="var(--panel)" stroke-width="2"/><rect x="346" y="436.0" width="298" height="32" fill="transparent"/></g>
+<g class="mk" tabindex="0" role="img" aria-label="Barcode scan: +0.1 pieces per sign-up (likely +0.1 to +0.2)" data-tip="Barcode scan: +0.1 pieces per sign-up (likely +0.1 to +0.2)"><rect x="705.2" y="449.0" width="10.5" height="6" rx="3" fill="var(--ability)" opacity=".38"/><circle cx="709.1" cy="452.0" r="5.5" fill="var(--ability)" stroke="var(--panel)" stroke-width="2"/><rect x="696" y="436.0" width="298" height="32" fill="transparent"/></g>
+<text x="0" y="486.0" class="c-lbl">Laundry-day sitting</text>
+<text x="0" y="501.0" class="c-mu">1.5 build days · ships over the air</text>
+<line x1="0" y1="470.0" x2="1000" y2="470.0" class="c-row"/>
+<g class="mk" tabindex="0" role="img" aria-label="Laundry-day sitting: +0.5 points of sign-ups (likely +0.2 to +0.8)" data-tip="Laundry-day sitting: +0.5 points of sign-ups (likely +0.2 to +0.8)"><rect x="353.2" y="485.0" width="9.3" height="6" rx="3" fill="var(--trigger)" opacity=".38"/><circle cx="357.7" cy="488.0" r="5.5" fill="var(--trigger)" stroke="var(--panel)" stroke-width="2"/><rect x="346" y="472.0" width="298" height="32" fill="transparent"/></g>
+<g class="mk" tabindex="0" role="img" aria-label="Laundry-day sitting: +0.1 pieces per sign-up (likely +0.0 to +0.1)" data-tip="Laundry-day sitting: +0.1 pieces per sign-up (likely +0.0 to +0.1)"><rect x="703.6" y="485.0" width="6.9" height="6" rx="3" fill="var(--trigger)" opacity=".38"/><circle cx="706.5" cy="488.0" r="5.5" fill="var(--trigger)" stroke="var(--panel)" stroke-width="2"/><rect x="696" y="472.0" width="298" height="32" fill="transparent"/></g>
+<text x="0" y="522.0" class="c-lbl">Pro-week reward at 25 pieces</text>
+<text x="0" y="537.0" class="c-mu">4 build days · ships over the air</text>
+<line x1="0" y1="506.0" x2="1000" y2="506.0" class="c-row"/>
+<g class="mk" tabindex="0" role="img" aria-label="Pro-week reward at 25 pieces: +0.1 points of sign-ups (likely -0.1 to +0.2)" data-tip="Pro-week reward at 25 pieces: +0.1 points of sign-ups (likely -0.1 to +0.2)"><rect x="347.7" y="521.0" width="6.0" height="6" rx="3" fill="var(--motivation)" opacity=".38"/><circle cx="350.8" cy="524.0" r="5.5" fill="var(--motivation)" stroke="var(--panel)" stroke-width="2"/><rect x="346" y="508.0" width="298" height="32" fill="transparent"/></g>
+<g class="mk" tabindex="0" role="img" aria-label="Pro-week reward at 25 pieces: +0.0 pieces per sign-up (likely +0.0 to +0.0)" data-tip="Pro-week reward at 25 pieces: +0.0 pieces per sign-up (likely +0.0 to +0.0)"><rect x="696.3" y="521.0" width="6.0" height="6" rx="3" fill="var(--motivation)" opacity=".38"/><circle cx="701.0" cy="524.0" r="5.5" fill="var(--motivation)" stroke="var(--panel)" stroke-width="2"/><rect x="696" y="508.0" width="298" height="32" fill="transparent"/></g>
+</svg><!--/gen:CHART_DOTS--></div>
+      <figcaption>Lift by idea, 30 days after sign-up. The first outfit in onboarding does the most to get people to a working closet; rapid capture does the most for volume. The Pro-week reward and the laundry-day sitting barely register on their own. Hover or tab to a dot for exact values.</figcaption>
+    </figure>
+    <div class="rank">
+      <div><b><span data-k="RK_M1_DAY">99%</span></b><span>of assumption sets ranked the onboarding outfit first per build day</span></div>
+      <div><b><span data-k="RK_T1_DAY">98%</span></b><span>put weather-gap prompts in the top three per build day</span></div>
+      <div><b><span data-k="RK_A2_LIFT">95%</span></b><span>put rapid capture in the top three by total gain</span></div>
+    </div>
+    <figure class="fig">
+      <div class="scroll-x"><!--gen:CHART_SCATTER--><svg class="chart" viewBox="0 0 1000 430" role="img" aria-label="Build days against how many more sign-ups get a working closet, for each idea. The onboarding outfit and weather-gap prompts are cheap and strong; order emails, barcode scanning and the Pro-week reward add little.">
+<rect x="72" y="24" width="258.2" height="174.0" rx="10" class="c-zone"/>
+<text x="84" y="44" class="c-zl">Cheap and strong: build first</text>
+<line x1="72.0" y1="24" x2="72.0" y2="372" class="c-axis"/><text x="72.0" y="392" text-anchor="middle" class="c-tick">0</text>
+<line x1="184.2" y1="24" x2="184.2" y2="372" class="c-grid"/><text x="184.2" y="392" text-anchor="middle" class="c-tick">2</text>
+<line x1="296.5" y1="24" x2="296.5" y2="372" class="c-grid"/><text x="296.5" y="392" text-anchor="middle" class="c-tick">4</text>
+<line x1="408.8" y1="24" x2="408.8" y2="372" class="c-grid"/><text x="408.8" y="392" text-anchor="middle" class="c-tick">6</text>
+<line x1="521.0" y1="24" x2="521.0" y2="372" class="c-grid"/><text x="521.0" y="392" text-anchor="middle" class="c-tick">8</text>
+<line x1="633.2" y1="24" x2="633.2" y2="372" class="c-grid"/><text x="633.2" y="392" text-anchor="middle" class="c-tick">10</text>
+<line x1="745.5" y1="24" x2="745.5" y2="372" class="c-grid"/><text x="745.5" y="392" text-anchor="middle" class="c-tick">12</text>
+<line x1="857.8" y1="24" x2="857.8" y2="372" class="c-grid"/><text x="857.8" y="392" text-anchor="middle" class="c-tick">14</text>
+<line x1="970.0" y1="24" x2="970.0" y2="372" class="c-grid"/><text x="970.0" y="392" text-anchor="middle" class="c-tick">16</text>
+<line x1="72" y1="372.0" x2="970" y2="372.0" class="c-axis"/><text x="62" y="376.0" text-anchor="end" class="c-tick">0</text>
+<line x1="72" y1="256.0" x2="970" y2="256.0" class="c-grid"/><text x="62" y="260.0" text-anchor="end" class="c-tick">+5</text>
+<line x1="72" y1="140.0" x2="970" y2="140.0" class="c-grid"/><text x="62" y="144.0" text-anchor="end" class="c-tick">+10</text>
+<line x1="72" y1="24.0" x2="970" y2="24.0" class="c-grid"/><text x="62" y="28.0" text-anchor="end" class="c-tick">+15</text>
+<text x="521" y="424" text-anchor="middle" class="c-mu">build days, one developer</text>
+<text x="18" y="198" text-anchor="middle" class="c-mu" transform="rotate(-90 18 198)">more sign-ups with a working closet, points</text>
+<g class="mk" tabindex="0" role="img" aria-label="Faster add flow: +4.7 points for 3 build days" data-tip="Faster add flow: +4.7 points for 3 build days"><circle cx="240.4" cy="262.4" r="7" fill="var(--ability)" stroke="var(--panel)" stroke-width="2"/><circle cx="240.4" cy="262.4" r="16" fill="transparent"/></g>
+<text x="229.4" y="279.4" text-anchor="end" class="c-lbl2">Faster add flow</text>
+<g class="mk" tabindex="0" role="img" aria-label="Rapid capture: +9.6 points for 7 build days" data-tip="Rapid capture: +9.6 points for 7 build days"><circle cx="464.9" cy="149.6" r="7" fill="var(--ability)" stroke="var(--panel)" stroke-width="2"/><circle cx="464.9" cy="149.6" r="16" fill="transparent"/></g>
+<text x="476.9" y="153.6" text-anchor="start" class="c-lbl2">Rapid capture</text>
+<g class="mk" tabindex="0" role="img" aria-label="Batch import from Photos: +5.2 points for 6 build days" data-tip="Batch import from Photos: +5.2 points for 6 build days"><circle cx="408.8" cy="251.7" r="7" fill="var(--ability)" stroke="var(--panel)" stroke-width="2"/><circle cx="408.8" cy="251.7" r="16" fill="transparent"/></g>
+<text x="418.8" y="239.7" text-anchor="start" class="c-lbl2">Batch import</text>
+<g class="mk" tabindex="0" role="img" aria-label="Flat-lay, several pieces per photo: +6.5 points for 10 build days, needs an App Store build" data-tip="Flat-lay, several pieces per photo: +6.5 points for 10 build days, needs an App Store build"><circle cx="633.2" cy="222.1" r="6.5" fill="var(--panel)" stroke="var(--ability)" stroke-width="2.5"/><circle cx="633.2" cy="222.1" r="16" fill="transparent"/></g>
+<text x="645.2" y="226.1" text-anchor="start" class="c-lbl2">Flat-lay (App Store build)</text>
+<g class="mk" tabindex="0" role="img" aria-label="Share to Ojo from shops: +3.3 points for 7 build days, needs an App Store build" data-tip="Share to Ojo from shops: +3.3 points for 7 build days, needs an App Store build"><circle cx="464.9" cy="295.1" r="6.5" fill="var(--panel)" stroke="var(--ability)" stroke-width="2.5"/><circle cx="464.9" cy="295.1" r="16" fill="transparent"/></g>
+<text x="476.9" y="299.1" text-anchor="start" class="c-lbl2">Share sheet (App Store build)</text>
+<g class="mk" tabindex="0" role="img" aria-label="Forward order emails: +2.5 points for 15 build days" data-tip="Forward order emails: +2.5 points for 15 build days"><circle cx="913.9" cy="315.2" r="7" fill="var(--ability)" stroke="var(--panel)" stroke-width="2"/><circle cx="913.9" cy="315.2" r="16" fill="transparent"/></g>
+<text x="901.9" y="319.2" text-anchor="end" class="c-lbl2">Order emails</text>
+<g class="mk" tabindex="0" role="img" aria-label="Barcode scan: +1.1 points for 6 build days" data-tip="Barcode scan: +1.1 points for 6 build days"><circle cx="408.8" cy="346.5" r="7" fill="var(--ability)" stroke="var(--panel)" stroke-width="2"/><circle cx="408.8" cy="346.5" r="16" fill="transparent"/></g>
+<text x="420.8" y="350.5" text-anchor="start" class="c-lbl2">Barcode scan</text>
+<g class="mk" tabindex="0" role="img" aria-label="First outfit in onboarding: +13.5 points for 2.5 build days" data-tip="First outfit in onboarding: +13.5 points for 2.5 build days"><circle cx="212.3" cy="57.9" r="7" fill="var(--motivation)" stroke="var(--panel)" stroke-width="2"/><circle cx="212.3" cy="57.9" r="16" fill="transparent"/></g>
+<text x="224.3" y="61.9" text-anchor="start" class="c-lbl2">Onboarding outfit</text>
+<g class="mk" tabindex="0" role="img" aria-label="Progress meter and milestones: +5.0 points for 3.5 build days" data-tip="Progress meter and milestones: +5.0 points for 3.5 build days"><circle cx="268.4" cy="255.4" r="7" fill="var(--motivation)" stroke="var(--panel)" stroke-width="2"/><circle cx="268.4" cy="255.4" r="16" fill="transparent"/></g>
+<text x="268.4" y="242.4" text-anchor="middle" class="c-lbl2">Progress meter</text>
+<g class="mk" tabindex="0" role="img" aria-label="Pro-week reward at 25 pieces: +0.1 points for 4 build days" data-tip="Pro-week reward at 25 pieces: +0.1 points for 4 build days"><circle cx="296.5" cy="370.8" r="7" fill="var(--motivation)" stroke="var(--panel)" stroke-width="2"/><circle cx="296.5" cy="370.8" r="16" fill="transparent"/></g>
+<text x="308.5" y="368.8" text-anchor="start" class="c-lbl2">Pro-week reward</text>
+<g class="mk" tabindex="0" role="img" aria-label="Weather-gap photo prompts: +8.3 points for 3 build days" data-tip="Weather-gap photo prompts: +8.3 points for 3 build days"><circle cx="240.4" cy="178.9" r="7" fill="var(--trigger)" stroke="var(--panel)" stroke-width="2"/><circle cx="240.4" cy="178.9" r="16" fill="transparent"/></g>
+<text x="252.4" y="182.9" text-anchor="start" class="c-lbl2">Weather-gap prompts</text>
+<g class="mk" tabindex="0" role="img" aria-label="Wear-to-add mornings: +4.9 points for 5 build days" data-tip="Wear-to-add mornings: +4.9 points for 5 build days"><circle cx="352.6" cy="259.5" r="7" fill="var(--trigger)" stroke="var(--panel)" stroke-width="2"/><circle cx="352.6" cy="259.5" r="16" fill="transparent"/></g>
+<text x="352.6" y="281.5" text-anchor="middle" class="c-lbl2">Wear-to-add</text>
+<g class="mk" tabindex="0" role="img" aria-label="Laundry-day sitting: +0.5 points for 1.5 build days" data-tip="Laundry-day sitting: +0.5 points for 1.5 build days"><circle cx="156.2" cy="361.0" r="7" fill="var(--trigger)" stroke="var(--panel)" stroke-width="2"/><circle cx="156.2" cy="361.0" r="16" fill="transparent"/></g>
+<text x="168.2" y="357.0" text-anchor="start" class="c-lbl2">Laundry day</text>
+</svg><!--/gen:CHART_SCATTER--></div>
+      <figcaption>Effort against impact. The onboarding outfit and weather-gap prompts take under four build days each, and they are two of the three ideas that get the most people to a working closet. Hollow circles need an App Store build.</figcaption>
+    </figure>
+    <figure class="fig">
+      <div class="scroll-x"><!--gen:CHART_STEPS--><svg class="chart" viewBox="0 0 1000 360" role="img" aria-label="Sign-ups with a working closet as each step of the plan lands: from 6% today to 33% after 8.5 build days and 47% after 27.">
+<line x1="64" y1="300.0" x2="960" y2="300.0" class="c-axis"/><text x="54" y="304.0" text-anchor="end" class="c-tick">0%</text>
+<line x1="64" y1="244.0" x2="960" y2="244.0" class="c-grid"/><text x="54" y="248.0" text-anchor="end" class="c-tick">10%</text>
+<line x1="64" y1="188.0" x2="960" y2="188.0" class="c-grid"/><text x="54" y="192.0" text-anchor="end" class="c-tick">20%</text>
+<line x1="64" y1="132.0" x2="960" y2="132.0" class="c-grid"/><text x="54" y="136.0" text-anchor="end" class="c-tick">30%</text>
+<line x1="64" y1="76.0" x2="960" y2="76.0" class="c-grid"/><text x="54" y="80.0" text-anchor="end" class="c-tick">40%</text>
+<line x1="64" y1="20.0" x2="960" y2="20.0" class="c-grid"/><text x="54" y="24.0" text-anchor="end" class="c-tick">50%</text>
+<text x="64.0" y="320" text-anchor="middle" class="c-tick">0</text>
+<text x="224.0" y="320" text-anchor="middle" class="c-tick">5</text>
+<text x="384.0" y="320" text-anchor="middle" class="c-tick">10</text>
+<text x="544.0" y="320" text-anchor="middle" class="c-tick">15</text>
+<text x="704.0" y="320" text-anchor="middle" class="c-tick">20</text>
+<text x="864.0" y="320" text-anchor="middle" class="c-tick">25</text>
+<text x="512" y="352" text-anchor="middle" class="c-mu">cumulative build days</text>
+<path d="M64.0 22 V26 H336.0 V22" class="c-br"/><text x="200.0" y="44" text-anchor="middle" class="c-mu">quick wins, 8.5 days</text>
+<path d="M64.0 265.7 H160.0 V238.9 H240.0 V159.2 H336.0 V116.1 H656.0 V68.2 H768.0 V52.9 H928.0 V38.6 H960.0 V300 H64.0 Z" fill="var(--ability)" opacity=".10"/>
+<path d="M64.0 265.7 H160.0 V238.9 H240.0 V159.2 H336.0 V116.1 H656.0 V68.2 H768.0 V52.9 H928.0 V38.6 H960.0" fill="none" stroke="var(--ability)" stroke-width="2.5" stroke-linejoin="round"/>
+<g class="mk" tabindex="0" role="img" aria-label="Today: 6% of sign-ups have a working closet, 1.0 pieces per sign-up, after 0 build days" data-tip="Today: 6% of sign-ups have a working closet, 1.0 pieces per sign-up, after 0 build days"><circle cx="64.0" cy="265.7" r="5.5" fill="var(--ability)" stroke="var(--panel)" stroke-width="2"/><circle cx="64.0" cy="265.7" r="15" fill="transparent"/></g>
+<text x="72.0" y="253.7" text-anchor="start" class="c-lbl2">Today · 6%</text>
+<g class="mk" tabindex="0" role="img" aria-label="Faster add flow: 11% of sign-ups have a working closet, 1.7 pieces per sign-up, after 3 build days" data-tip="Faster add flow: 11% of sign-ups have a working closet, 1.7 pieces per sign-up, after 3 build days"><circle cx="160.0" cy="238.9" r="5.5" fill="var(--ability)" stroke="var(--panel)" stroke-width="2"/><circle cx="160.0" cy="238.9" r="15" fill="transparent"/></g>
+<text x="168.0" y="256.9" text-anchor="start" class="c-lbl2">Faster add flow · 11%</text>
+<g class="mk" tabindex="0" role="img" aria-label="+ Onboarding outfit: 25% of sign-ups have a working closet, 2.7 pieces per sign-up, after 5.5 build days" data-tip="+ Onboarding outfit: 25% of sign-ups have a working closet, 2.7 pieces per sign-up, after 5.5 build days"><circle cx="240.0" cy="159.2" r="5.5" fill="var(--ability)" stroke="var(--panel)" stroke-width="2"/><circle cx="240.0" cy="159.2" r="15" fill="transparent"/></g>
+<text x="248.0" y="179.2" text-anchor="start" class="c-lbl2">+ Onboarding outfit · 25%</text>
+<g class="mk" tabindex="0" role="img" aria-label="+ Weather-gap prompts: 33% of sign-ups have a working closet, 3.3 pieces per sign-up, after 8.5 build days" data-tip="+ Weather-gap prompts: 33% of sign-ups have a working closet, 3.3 pieces per sign-up, after 8.5 build days"><circle cx="336.0" cy="116.1" r="5.5" fill="var(--ability)" stroke="var(--panel)" stroke-width="2"/><circle cx="336.0" cy="116.1" r="15" fill="transparent"/></g>
+<text x="344.0" y="104.1" text-anchor="start" class="c-lbl2">+ Weather-gap prompts · 33%</text>
+<g class="mk" tabindex="0" role="img" aria-label="+ Rapid capture, batch import: 41% of sign-ups have a working closet, 6.5 pieces per sign-up, after 18.5 build days" data-tip="+ Rapid capture, batch import: 41% of sign-ups have a working closet, 6.5 pieces per sign-up, after 18.5 build days"><circle cx="656.0" cy="68.2" r="5.5" fill="var(--ability)" stroke="var(--panel)" stroke-width="2"/><circle cx="656.0" cy="68.2" r="15" fill="transparent"/></g>
+<text x="648.0" y="56.2" text-anchor="end" class="c-lbl2">+ Rapid capture, batch import · 41%</text>
+<g class="mk" tabindex="0" role="img" aria-label="+ Progress meter: 44% of sign-ups have a working closet, 7.3 pieces per sign-up, after 22 build days" data-tip="+ Progress meter: 44% of sign-ups have a working closet, 7.3 pieces per sign-up, after 22 build days"><circle cx="768.0" cy="52.9" r="5.5" fill="var(--ability)" stroke="var(--panel)" stroke-width="2"/><circle cx="768.0" cy="52.9" r="15" fill="transparent"/></g>
+<text x="760.0" y="38.9" text-anchor="end" class="c-lbl2">+ Progress meter · 44%</text>
+<g class="mk" tabindex="0" role="img" aria-label="+ Wear-to-add: 47% of sign-ups have a working closet, 7.8 pieces per sign-up, after 27 build days" data-tip="+ Wear-to-add: 47% of sign-ups have a working closet, 7.8 pieces per sign-up, after 27 build days"><circle cx="928.0" cy="38.6" r="5.5" fill="var(--ability)" stroke="var(--panel)" stroke-width="2"/><circle cx="928.0" cy="38.6" r="15" fill="transparent"/></g>
+<text x="920.0" y="24.6" text-anchor="end" class="c-lbl2">+ Wear-to-add · 47%</text>
+</svg><!--/gen:CHART_STEPS--></div>
+      <figcaption>Stacking the plan in order. Most of the outfit-ready gain arrives in the first 8.5 days. Rapid capture and batch import mostly add volume, which the table below shows.</figcaption>
+    </figure>
+    <div class="tbl-wrap"><!--gen:TABLE_SCEN--><table class="tbl"><thead><tr><th scope="col">Scenario</th><th scope="col">Build days</th><th scope="col">Add any piece</th><th scope="col">Closet makes an outfit</th><th scope="col">10+ pieces</th><th scope="col">20+ pieces</th><th scope="col">Median pieces, people who add any</th><th scope="col">Hit the 40-piece cap</th><th scope="col">Pro buyers per 1,000 sign-ups</th></tr></thead><tbody>
+<tr><th scope="row">Today</th><td>0</td><td>30%</td><td>6%</td><td>2%</td><td>0.4%</td><td>2</td><td>0.0%</td><td>0.0</td></tr>
+<tr><th scope="row">Quick wins: faster add flow, onboarding outfit, weather-gap prompts</th><td>8.5</td><td>48%</td><td>33%</td><td>10%</td><td>3%</td><td>5</td><td>0.3%</td><td>0.2</td></tr>
+<tr><th scope="row">Faster add flow, rapid capture and batch import</th><td>13</td><td>33%</td><td>22%</td><td>16%</td><td>7%</td><td>9</td><td>1.4%</td><td>1.0</td></tr>
+<tr class="hl"><th scope="row">Full plan: all three steps</th><td>27</td><td>57%</td><td>47%</td><td>31%</td><td>14%</td><td>11</td><td>3.3%</td><td>2.5</td></tr>
+<tr><th scope="row">Full plan plus the Pro-week reward</th><td>31</td><td>57%</td><td>47%</td><td>31%</td><td>15%</td><td>11</td><td>3.4%</td><td>6.0</td></tr>
+<tr><th scope="row">All 13 ideas</th><td>70.5</td><td>59%</td><td>51%</td><td>38%</td><td>21%</td><td>14</td><td>5.7%</td><td>9.9</td></tr>
+</tbody></table><!--/gen:TABLE_SCEN--></div>
+    <details>
+      <summary>All 13 ideas, with ranges</summary>
+      <div class="tbl-wrap"><!--gen:TABLE_IDEAS--><table class="tbl"><thead><tr><th scope="col">Idea</th><th scope="col">How it works</th><th scope="col">Build</th><th scope="col">More sign-ups with a working closet, points (likely range)</th><th scope="col">More pieces per sign-up (likely range)</th><th scope="col">More sign-ups who add any piece, points</th><th scope="col">Top three by total gain</th><th scope="col">Top three per build day</th></tr></thead><tbody>
+<tr><th scope="row">First outfit in onboarding</th><td>Makes it more rewarding</td><td>2.5 days</td><td>+13.5 (+10.9 to +16.8)</td><td>+0.67 (+0.46 to +0.87)</td><td>+10.5</td><td>100% of runs</td><td>100% of runs</td></tr>
+<tr><th scope="row">Rapid capture</th><td>Makes adding easier</td><td>7 days</td><td>+9.6 (+7.3 to +12.8)</td><td>+1.86 (+1.32 to +2.68)</td><td>+0.0</td><td>95% of runs</td><td>27% of runs</td></tr>
+<tr><th scope="row">Weather-gap photo prompts</th><td>Asks at the right time</td><td>3 days</td><td>+8.3 (+5.8 to +11.4)</td><td>+0.54 (+0.37 to +0.77)</td><td>+10.1</td><td>71% of runs</td><td>98% of runs</td></tr>
+<tr><th scope="row">Flat-lay, several pieces per photo</th><td>Makes adding easier</td><td>10 days, App Store build</td><td>+6.5 (+4.6 to +8.9)</td><td>+1.36 (+0.96 to +2.00)</td><td>+0.0</td><td>24% of runs</td><td>0% of runs</td></tr>
+<tr><th scope="row">Batch import from Photos</th><td>Makes adding easier</td><td>6 days</td><td>+5.2 (+3.6 to +7.3)</td><td>+0.66 (+0.42 to +0.98)</td><td>+2.5</td><td>6% of runs</td><td>1% of runs</td></tr>
+<tr><th scope="row">Progress meter and milestones</th><td>Makes it more rewarding</td><td>3.5 days</td><td>+5.0 (+3.7 to +6.7)</td><td>+0.24 (+0.15 to +0.41)</td><td>+1.0</td><td>1% of runs</td><td>21% of runs</td></tr>
+<tr><th scope="row">Wear-to-add mornings</th><td>Asks at the right time</td><td>5 days</td><td>+4.9 (+3.2 to +6.8)</td><td>+0.66 (+0.49 to +0.86)</td><td>+19.2</td><td>1% of runs</td><td>2% of runs</td></tr>
+<tr><th scope="row">Faster add flow</th><td>Makes adding easier</td><td>3 days</td><td>+4.7 (+3.3 to +6.5)</td><td>+0.67 (+0.44 to +1.00)</td><td>+0.0</td><td>2% of runs</td><td>51% of runs</td></tr>
+<tr><th scope="row">Share to Ojo from shops</th><td>Makes adding easier</td><td>7 days, App Store build</td><td>+3.3 (+1.9 to +5.1)</td><td>+0.40 (+0.23 to +0.60)</td><td>+5.2</td><td>0% of runs</td><td>0% of runs</td></tr>
+<tr><th scope="row">Forward order emails</th><td>Makes adding easier</td><td>15 days</td><td>+2.5 (+1.5 to +4.0)</td><td>+0.29 (+0.17 to +0.49)</td><td>+3.6</td><td>0% of runs</td><td>0% of runs</td></tr>
+<tr><th scope="row">Barcode scan</th><td>Makes adding easier</td><td>6 days</td><td>+1.1 (+0.6 to +2.0)</td><td>+0.09 (+0.05 to +0.16)</td><td>+0.0</td><td>0% of runs</td><td>0% of runs</td></tr>
+<tr><th scope="row">Laundry-day sitting</th><td>Asks at the right time</td><td>1.5 days</td><td>+0.5 (+0.2 to +0.8)</td><td>+0.07 (+0.04 to +0.11)</td><td>+0.9</td><td>0% of runs</td><td>0% of runs</td></tr>
+<tr><th scope="row">Pro-week reward at 25 pieces</th><td>Makes it more rewarding</td><td>4 days</td><td>+0.1 (-0.1 to +0.2)</td><td>+0.01 (+0.00 to +0.02)</td><td>+0.0</td><td>0% of runs</td><td>0% of runs</td></tr>
+</tbody></table><!--/gen:TABLE_IDEAS--></div>
+    </details>
+    <div class="sechead" style="margin-top:10px">
+      <h3>What would change the answer</h3>
+      <p class="col" style="color:var(--ink-2)">Rank correlation between each assumption and the plan's lift. The biggest unknown is how many sign-ups will never add clothes whatever the app does, because it caps every idea. Today's level depends most on how many people add a piece on sign-up day. Both can be measured now with the stats script.</p>
+    </div>
+    <!--gen:SENS--><ol class="sens">
+<li><span>Share of sign-ups who will never add clothes</span><b>-0.75</b></li>
+<li><span>How many take the onboarding outfit step</span><b>+0.28</b></li>
+<li><span>Day-30 return rate</span><b>+0.25</b></li>
+<li><span>Taps on the in-app gap card</span><b>+0.19</b></li>
+<li><span>How many use rapid capture</span><b>+0.19</b></li>
+<li><span>Unknown worn pieces snapped in the morning</span><b>+0.19</b></li>
+</ol><!--/gen:SENS-->
+  </div>
+</section>
+
+<section id="looks">
+  <div class="wrap">
+    <div class="sechead">
+      <p class="eyebrow">In the app</p>
+      <h2>What it looks like in Ojo</h2>
+      <p class="col fine">Built on Ojo's own tokens: the navy and weather skies, glass surfaces, DM Serif Display and Outfit, white text on the sky, and "pieces" as the word for clothes. The garment drawings reuse the glyphs in <code>src/components/icons/garments</code>.</p>
+    </div>
+
+    <div class="board">
+      <div class="phones"><!--gen:P_ONB--><figure class="ph"><div class="phone"><div class="screen navy"><div class="island"></div><div class="sbar"><span>9:41</span><span class="ico"><svg width="16" height="10" viewBox="0 0 16 10"><rect x="0" y="6" width="3" height="4" rx=".8" fill="currentColor"/><rect x="4.3" y="4" width="3" height="6" rx=".8" fill="currentColor"/><rect x="8.6" y="2" width="3" height="8" rx=".8" fill="currentColor"/><rect x="12.9" y="0" width="3" height="10" rx=".8" fill="currentColor"/></svg><svg width="14" height="10" viewBox="0 0 14 10"><path d="M7 9.4 L9.3 6.9 A3.3 3.3 0 0 0 4.7 6.9 Z" fill="currentColor"/><path d="M2.7 4.7 A6.1 6.1 0 0 1 11.3 4.7" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M.8 2.5 A8.8 8.8 0 0 1 13.2 2.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><svg width="24" height="11" viewBox="0 0 24 11"><rect x=".5" y=".5" width="20" height="10" rx="3" fill="none" stroke="currentColor" stroke-opacity=".5"/><rect x="2" y="2" width="14" height="7" rx="1.6" fill="currentColor"/><rect x="21.5" y="3.6" width="1.6" height="3.8" rx=".8" fill="currentColor" fill-opacity=".5"/></svg></span></div>
+<div class="body onb">
+  <div class="dots" aria-hidden="true"><i class="done"></i><i class="done"></i><i class="on"></i><i></i><i></i><i></i></div>
+  <div class="stepicon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.2 5.6 a1.9 1.9 0 1 1 1.8 2.3 V9.2 L3.4 15.4 C2.8 15.9 3.1 16.9 3.9 16.9 H20.1 C20.9 16.9 21.2 15.9 20.6 15.4 L12 9.2"/></svg></div>
+  <div class="h-s c">Start with today's outfit</div>
+  <p class="m c">Add a top, a bottom and the shoes you'd wear. Tomorrow morning Ojo dresses you from your own closet.</p>
+  <div class="slots">
+    <div class="slot full"><svg class="cut" width="50" height="50" aria-hidden="true"><use href="#tee" fill="url(#gw)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg><span>Top</span><b class="tick"><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 L10 17 L19 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>
+    <div class="slot"><svg class="ghost" width="44" height="44" aria-hidden="true"><use href="#jeans" fill="none" stroke="rgba(255,255,255,.42)" stroke-width=".55" stroke-dasharray="1.3 1" color="rgba(255,255,255,.26)"/></svg><span>Bottom</span></div>
+    <div class="slot"><svg class="ghost" width="50" height="30" aria-hidden="true"><use href="#sneaker" fill="none" stroke="rgba(255,255,255,.42)" stroke-width=".55" stroke-dasharray="1.3 1" color="rgba(255,255,255,.26)"/></svg><span>Shoes</span></div>
+  </div>
+  <p class="m c sm">1 of 3 · about a minute</p>
+  <div class="grow"></div>
+  <div class="btn-white">Add a bottom</div>
+  <div class="link c">Skip for now</div>
+</div><div class="homebar"></div></div></div><figcaption>Onboarding step 3, replacing "Name your first closet"</figcaption></figure><!--/gen:P_ONB--><!--gen:P_PAY--><figure class="ph"><div class="phone"><div class="screen sky-night"><div class="island"></div><div class="sbar"><span>9:41</span><span class="ico"><svg width="16" height="10" viewBox="0 0 16 10"><rect x="0" y="6" width="3" height="4" rx=".8" fill="currentColor"/><rect x="4.3" y="4" width="3" height="6" rx=".8" fill="currentColor"/><rect x="8.6" y="2" width="3" height="8" rx=".8" fill="currentColor"/><rect x="12.9" y="0" width="3" height="10" rx=".8" fill="currentColor"/></svg><svg width="14" height="10" viewBox="0 0 14 10"><path d="M7 9.4 L9.3 6.9 A3.3 3.3 0 0 0 4.7 6.9 Z" fill="currentColor"/><path d="M2.7 4.7 A6.1 6.1 0 0 1 11.3 4.7" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M.8 2.5 A8.8 8.8 0 0 1 13.2 2.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><svg width="24" height="11" viewBox="0 0 24 11"><rect x=".5" y=".5" width="20" height="10" rx="3" fill="none" stroke="currentColor" stroke-opacity=".5"/><rect x="2" y="2" width="14" height="7" rx="1.6" fill="currentColor"/><rect x="21.5" y="3.6" width="1.6" height="3.8" rx=".8" fill="currentColor" fill-opacity=".5"/></svg></span></div>
+<div class="body">
+  <div class="eyebrow-s">Your first outfit</div>
+  <div class="h-s">Ready for tomorrow</div>
+  <p class="m">Thursday · 9 am · 54°, clear</p>
+  <div class="glass outfit">
+    <div class="trio"><svg class="cut" width="62" height="62" aria-hidden="true"><use href="#tee" fill="url(#gw)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg><svg class="cut" width="62" height="62" aria-hidden="true"><use href="#jeans" fill="url(#gd)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg><svg class="cut" width="64" height="34" aria-hidden="true"><use href="#sneaker" fill="url(#gsn)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg></div>
+    <p class="m sm c">White tee, blue jeans, white sneakers</p>
+  </div>
+  <div class="glass note">
+    <b>After 6 pm it drops to 46°</b>
+    <p class="m">Have a jacket? Add it and Ojo plans your evening too.</p>
+    <div class="btn-hero"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3.2"/><path d="M8.6 7 L10 4.6 H14 L15.4 7"/><circle cx="12" cy="13.4" r="3.4"/></svg><span>Add a jacket</span></div>
+  </div>
+  <div class="link c">Done for now</div>
+</div><div class="homebar"></div></div></div><figcaption>Last onboarding screen: the payoff, then the next piece</figcaption></figure><!--/gen:P_PAY--></div>
+      <div class="notes">
+        <span class="lever"><i style="background:var(--motivation)"></i>Makes it more rewarding</span>
+        <h3>Make the first three pieces the payoff</h3>
+        <div class="facts"><div><b><span data-k="L_M1">+13.5</span> points</b><span>more sign-ups whose closet makes an outfit (likely <span data-k="R_M1">10.9 to 16.8</span>)</span></div><div><b><span data-k="ACT_M1">+10</span> points</b><span>more sign-ups who add any piece</span></div><div><b>2.5 days</b><span>to build, ships over the air</span></div></div>
+        <p>Swap step 3, "Name your first closet", for a guided top, bottom and shoes. The closet gets named "My Closet" automatically, as the camera flow already does. Onboarding then ends on tomorrow's outfit built from those three pieces, and asks for the one piece the forecast still needs.</p>
+        <p><strong>Why it should work.</strong> A short goal people can finish beats an open-ended task: Facebook's growth team aimed every new account at seven friends in ten days. People also value what they built only once it's finished (the IKEA effect), so the first sitting should end in a complete outfit, not a half-filled closet.</p>
+        <p><strong>Guardrail.</strong> The camera's pre-permission screen keeps its single Continue button; App Review rejected build 31 over this. "Skip for now" sits on the onboarding step, before any permission screen.</p>
+      </div>
+    </div>
+
+    <div class="board">
+      <div class="phones"><!--gen:P_ADD--><figure class="ph"><div class="phone"><div class="screen navy"><div class="island"></div><div class="sbar"><span>9:41</span><span class="ico"><svg width="16" height="10" viewBox="0 0 16 10"><rect x="0" y="6" width="3" height="4" rx=".8" fill="currentColor"/><rect x="4.3" y="4" width="3" height="6" rx=".8" fill="currentColor"/><rect x="8.6" y="2" width="3" height="8" rx=".8" fill="currentColor"/><rect x="12.9" y="0" width="3" height="10" rx=".8" fill="currentColor"/></svg><svg width="14" height="10" viewBox="0 0 14 10"><path d="M7 9.4 L9.3 6.9 A3.3 3.3 0 0 0 4.7 6.9 Z" fill="currentColor"/><path d="M2.7 4.7 A6.1 6.1 0 0 1 11.3 4.7" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M.8 2.5 A8.8 8.8 0 0 1 13.2 2.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><svg width="24" height="11" viewBox="0 0 24 11"><rect x=".5" y=".5" width="20" height="10" rx="3" fill="none" stroke="currentColor" stroke-opacity=".5"/><rect x="2" y="2" width="14" height="7" rx="1.6" fill="currentColor"/><rect x="21.5" y="3.6" width="1.6" height="3.8" rx=".8" fill="currentColor" fill-opacity=".5"/></svg></span></div>
+<div class="body">
+  <div class="sheethead"><span class="xbtn">×</span><span class="h-s xs">Add a piece</span><span class="count">3 added</span></div>
+  <div class="stage photo"><svg class="cut" width="132" height="132" aria-hidden="true"><use href="#tee" fill="url(#gw)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg><span class="stagetag">Photo as shot</span><span class="croppill">Crop</span></div>
+  <div class="between"><span class="eyebrow-s">Ojo thinks</span><span class="link">Change</span></div>
+  <div class="chips"><span class="chip"><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 L10 17 L19 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>T-shirt</span><span class="chip"><i class="sw" style="background:#f2f2ee"></i>White</span><span class="chip"><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 L10 17 L19 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Cotton</span></div>
+  <div class="glass rowlink"><div><b>More details</b><p class="m sm">Name, store, price, where it's worn</p></div><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6 L15 12 L9 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <div class="grow"></div>
+  <div class="btn-white">Save &amp; add another</div>
+  <div class="btn-glass">Save and finish</div>
+</div><div class="homebar"></div></div></div><figcaption>Add sheet: crop only if you want it, one-tap accept, camera stays open</figcaption></figure><!--/gen:P_ADD--></div>
+      <div class="notes">
+        <span class="lever"><i style="background:var(--ability)"></i>Makes adding easier</span>
+        <h3>Make each piece cheaper</h3>
+        <div class="facts"><div><b><span data-k="L_A1">+4.7</span> points</b><span>more sign-ups whose closet makes an outfit (likely <span data-k="R_A1">3.3 to 6.5</span>)</span></div><div><b><span data-k="PC_A1">+0.7</span></b><span>more pieces per sign-up</span></div><div><b>3 days</b><span>to build, ships over the air</span></div></div>
+        <p>Make the crop optional: keep the photo as shot, with a Crop button for anyone who wants it. Show the AI's guess as three chips with one Change link, fold the other fields under More details, and keep the camera open with Save &amp; add another.</p>
+        <p><strong>Why it should work.</strong> In the dev database people kept the AI's type for 21 of the 25 pieces that had a guess, so accepting it by default is safe. eBay's photo-first listing flow cut the steps to list an item by half.</p>
+      </div>
+    </div>
+
+    <div class="board">
+      <div class="phones"><!--gen:P_RAPID--><figure class="ph"><div class="phone"><div class="screen cam"><div class="island"></div><div class="sbar"><span>9:41</span><span class="ico"><svg width="16" height="10" viewBox="0 0 16 10"><rect x="0" y="6" width="3" height="4" rx=".8" fill="currentColor"/><rect x="4.3" y="4" width="3" height="6" rx=".8" fill="currentColor"/><rect x="8.6" y="2" width="3" height="8" rx=".8" fill="currentColor"/><rect x="12.9" y="0" width="3" height="10" rx=".8" fill="currentColor"/></svg><svg width="14" height="10" viewBox="0 0 14 10"><path d="M7 9.4 L9.3 6.9 A3.3 3.3 0 0 0 4.7 6.9 Z" fill="currentColor"/><path d="M2.7 4.7 A6.1 6.1 0 0 1 11.3 4.7" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M.8 2.5 A8.8 8.8 0 0 1 13.2 2.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><svg width="24" height="11" viewBox="0 0 24 11"><rect x=".5" y=".5" width="20" height="10" rx="3" fill="none" stroke="currentColor" stroke-opacity=".5"/><rect x="2" y="2" width="14" height="7" rx="1.6" fill="currentColor"/><rect x="21.5" y="3.6" width="1.6" height="3.8" rx=".8" fill="currentColor" fill-opacity=".5"/></svg></span></div>
+<div class="camtop"><span class="rbtn">×</span><span class="pill">Rapid · 6 added</span><span class="rbtn sm">1×</span></div>
+<div class="frame"><i></i><i></i><i></i><i></i></div>
+<div class="subject"><svg class="cut" width="150" height="150" aria-hidden="true"><use href="#jacket" fill="url(#go)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg></div>
+<div class="found"><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 L10 17 L19 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg> Jacket · Olive</div>
+<div class="hint">Lay it flat · shoot · next</div>
+<div class="strip"><span class="mini"><svg class="cut" width="30" height="30" aria-hidden="true"><use href="#tee" fill="url(#gw)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg></span><span class="mini"><svg class="cut" width="30" height="30" aria-hidden="true"><use href="#jeans" fill="url(#gd)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg></span><span class="mini"><svg class="cut" width="30" height="30" aria-hidden="true"><use href="#sweater" fill="url(#gcr)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg></span><span class="mini"><svg class="cut" width="30" height="18" aria-hidden="true"><use href="#sneaker" fill="url(#gsn)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg></span><span class="mini q"><svg class="cut" width="30" height="30" aria-hidden="true"><use href="#shirt" fill="url(#gr)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg><i>?</i></span><span class="mini"><svg class="cut" width="30" height="30" aria-hidden="true"><use href="#hoodie" fill="url(#gg)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg></span></div>
+<div class="cambar"><span class="rbtn photos"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.2 5.6 a1.9 1.9 0 1 1 1.8 2.3 V9.2 L3.4 15.4 C2.8 15.9 3.1 16.9 3.9 16.9 H20.1 C20.9 16.9 21.2 15.9 20.6 15.4 L12 9.2"/></svg></span><span class="shutter"></span><span class="btn-white xs">Review 6</span></div>
+<div class="homebar"></div></div></div><figcaption>Rapid capture: shoot piece after piece, review once</figcaption></figure><!--/gen:P_RAPID--><!--gen:P_REVIEW--><figure class="ph"><div class="phone"><div class="screen navy"><div class="island"></div><div class="sbar"><span>9:41</span><span class="ico"><svg width="16" height="10" viewBox="0 0 16 10"><rect x="0" y="6" width="3" height="4" rx=".8" fill="currentColor"/><rect x="4.3" y="4" width="3" height="6" rx=".8" fill="currentColor"/><rect x="8.6" y="2" width="3" height="8" rx=".8" fill="currentColor"/><rect x="12.9" y="0" width="3" height="10" rx=".8" fill="currentColor"/></svg><svg width="14" height="10" viewBox="0 0 14 10"><path d="M7 9.4 L9.3 6.9 A3.3 3.3 0 0 0 4.7 6.9 Z" fill="currentColor"/><path d="M2.7 4.7 A6.1 6.1 0 0 1 11.3 4.7" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M.8 2.5 A8.8 8.8 0 0 1 13.2 2.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><svg width="24" height="11" viewBox="0 0 24 11"><rect x=".5" y=".5" width="20" height="10" rx="3" fill="none" stroke="currentColor" stroke-opacity=".5"/><rect x="2" y="2" width="14" height="7" rx="1.6" fill="currentColor"/><rect x="21.5" y="3.6" width="1.6" height="3.8" rx=".8" fill="currentColor" fill-opacity=".5"/></svg></span></div>
+<div class="body">
+  <div class="h-s">Review 11 pieces</div>
+  <p class="m">Fix anything Ojo got wrong, then add them all.</p>
+  <div class="sec"><i class="amber"></i>Check these 2</div>
+  <div class="grid2">
+    <div class="card warn"><svg class="cut" width="34" height="34" aria-hidden="true"><use href="#shirt" fill="url(#gr)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg><div><b>Shirt or blouse?</b><p class="m sm">41% sure</p></div></div>
+    <div class="card warn"><svg class="cut" width="34" height="34" aria-hidden="true"><use href="#boot" fill="url(#gt)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg><div><b>Boots or shoes?</b><p class="m sm">48% sure</p></div></div>
+  </div>
+  <div class="sec">Looks right · 9</div>
+  <div class="grid3"><div class="cell"><svg class="cut" width="40" height="40" aria-hidden="true"><use href="#jeans" fill="url(#gd)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg><span>Jeans · Blue</span></div><div class="cell"><svg class="cut" width="40" height="40" aria-hidden="true"><use href="#tee" fill="url(#gw)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg><span>Tee · White</span></div><div class="cell"><svg class="cut" width="40" height="26" aria-hidden="true"><use href="#sneaker" fill="url(#gsn)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg><span>Sneakers · White</span></div><div class="cell"><svg class="cut" width="40" height="40" aria-hidden="true"><use href="#sweater" fill="url(#gcr)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg><span>Sweater · Cream</span></div><div class="cell"><svg class="cut" width="40" height="40" aria-hidden="true"><use href="#coat" fill="url(#gc)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg><span>Coat · Camel</span></div><div class="cell"><svg class="cut" width="40" height="40" aria-hidden="true"><use href="#hoodie" fill="url(#gg)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg><span>Hoodie · Grey</span></div></div>
+  <p class="m sm c">+3 more · 36 of 40 free pieces after this</p>
+  <div class="grow"></div>
+  <div class="btn-white">Add 11 pieces</div>
+</div><div class="homebar"></div></div></div><figcaption>One review for the whole batch, unsure pieces first</figcaption></figure><!--/gen:P_REVIEW--></div>
+      <div class="notes">
+        <span class="lever"><i style="background:var(--ability)"></i>Makes adding easier</span>
+        <h3>Rapid capture, one review</h3>
+        <div class="facts"><div><b><span data-k="L_A2">+9.6</span> points</b><span>more sign-ups whose closet makes an outfit (likely <span data-k="R_A2">7.3 to 12.8</span>)</span></div><div><b><span data-k="PC_A2">+1.9</span></b><span>more pieces per sign-up, the most of any idea</span></div><div><b>10 days</b><span>to build both, ships over the air</span></div></div>
+        <p>The camera stays open. Shoot a piece, put it down, shoot the next. Labels run behind, using the classifier Ojo already ships. The Photos button opens multi-select import, as the batch-import brief plans, and both paths land on the same review screen with unsure pieces first.</p>
+        <p><strong>Why it should work.</strong> Whering takes up to 15 photos at once, and GetWardrobe lands multi-photo uploads on a single edit screen. Even Indyx's paid archivists take about three minutes a piece (100 items in five hours), so the gain has to come from removing screens, not from people working faster.</p>
+        <p><strong>Guardrail.</strong> The review shows the free count before anything is added ("36 of 40 free pieces after this"), so nobody photographs eleven pieces and gets refused at the end.</p>
+      </div>
+    </div>
+
+    <div class="board">
+      <div class="phones"><!--gen:P_LOCK--><figure class="ph"><div class="phone"><div class="screen lock"><div class="island"></div><div class="sbar"><span></span><span class="ico"><svg width="16" height="10" viewBox="0 0 16 10"><rect x="0" y="6" width="3" height="4" rx=".8" fill="currentColor"/><rect x="4.3" y="4" width="3" height="6" rx=".8" fill="currentColor"/><rect x="8.6" y="2" width="3" height="8" rx=".8" fill="currentColor"/><rect x="12.9" y="0" width="3" height="10" rx=".8" fill="currentColor"/></svg><svg width="14" height="10" viewBox="0 0 14 10"><path d="M7 9.4 L9.3 6.9 A3.3 3.3 0 0 0 4.7 6.9 Z" fill="currentColor"/><path d="M2.7 4.7 A6.1 6.1 0 0 1 11.3 4.7" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M.8 2.5 A8.8 8.8 0 0 1 13.2 2.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><svg width="24" height="11" viewBox="0 0 24 11"><rect x=".5" y=".5" width="20" height="10" rx="3" fill="none" stroke="currentColor" stroke-opacity=".5"/><rect x="2" y="2" width="14" height="7" rx="1.6" fill="currentColor"/><rect x="21.5" y="3.6" width="1.6" height="3.8" rx=".8" fill="currentColor" fill-opacity=".5"/></svg></span></div>
+<div class="lockdate">Wednesday, December 3</div>
+<div class="locktime">9:12</div>
+<div class="notif">
+  <div class="nhead"><span class="appicon"></span><b>Ojo</b><span class="m">now</span></div>
+  <b>Rain tomorrow from 8 am</b>
+  <p>Ojo hasn't seen a rain jacket in your closet. Have one? Snap it tonight and it's in tomorrow's outfit.</p>
+</div>
+<div class="lockbtns"><span class="rbtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3.5 H16 L15 9.5 H9 Z"/><path d="M9 9.5 V20.5 H15 V9.5"/><path d="M12 13 V15.5"/></svg></span><span class="rbtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3.2"/><path d="M8.6 7 L10 4.6 H14 L15.4 7"/><circle cx="12" cy="13.4" r="3.4"/></svg></span></div>
+<div class="homebar"></div></div></div><figcaption>Evening push, at most twice a week</figcaption></figure><!--/gen:P_LOCK--><!--gen:P_HOME--><figure class="ph"><div class="phone"><div class="screen sky-rain rainfx"><div class="island"></div><div class="sbar"><span>9:41</span><span class="ico"><svg width="16" height="10" viewBox="0 0 16 10"><rect x="0" y="6" width="3" height="4" rx=".8" fill="currentColor"/><rect x="4.3" y="4" width="3" height="6" rx=".8" fill="currentColor"/><rect x="8.6" y="2" width="3" height="8" rx=".8" fill="currentColor"/><rect x="12.9" y="0" width="3" height="10" rx=".8" fill="currentColor"/></svg><svg width="14" height="10" viewBox="0 0 14 10"><path d="M7 9.4 L9.3 6.9 A3.3 3.3 0 0 0 4.7 6.9 Z" fill="currentColor"/><path d="M2.7 4.7 A6.1 6.1 0 0 1 11.3 4.7" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M.8 2.5 A8.8 8.8 0 0 1 13.2 2.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><svg width="24" height="11" viewBox="0 0 24 11"><rect x=".5" y=".5" width="20" height="10" rx="3" fill="none" stroke="currentColor" stroke-opacity=".5"/><rect x="2" y="2" width="14" height="7" rx="1.6" fill="currentColor"/><rect x="21.5" y="3.6" width="1.6" height="3.8" rx=".8" fill="currentColor" fill-opacity=".5"/></svg></span></div>
+<div class="body">
+  <div class="homehead"><span class="city">Brooklyn</span><span class="temp">47°</span><span class="cond">Rain tomorrow 8 am to 2 pm · H 49° L 41°</span></div>
+  <div class="glass hours"><div><span>Now</span><b>47°</b><i></i></div><div><span>9p</span><b>46°</b><i></i></div><div><span>6a</span><b>44°</b><i>40%</i></div><div><span>8a</span><b>45°</b><i>80%</i></div><div><span>11a</span><b>46°</b><i>90%</i></div></div>
+  <div class="glass gap">
+    <div class="eyebrow-s">Missing for tomorrow</div>
+    <div class="h-s xs">A rain layer</div>
+    <p class="m">Ojo hasn't seen a rain jacket in your closet. Have one?</p>
+    <div class="btn-hero"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3.2"/><path d="M8.6 7 L10 4.6 H14 L15.4 7"/><circle cx="12" cy="13.4" r="3.4"/></svg><span>Snap it · 10 sec</span></div>
+    <div class="link c">I don't have one</div>
+  </div>
+  <div class="glass mini-outfit"><div class="trio sm"><svg class="cut" width="34" height="34" aria-hidden="true"><use href="#sweater" fill="url(#gcr)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg><svg class="cut" width="34" height="34" aria-hidden="true"><use href="#jeans" fill="url(#gd)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg><svg class="cut" width="34" height="34" aria-hidden="true"><use href="#boot" fill="url(#gt)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg></div><p class="m sm">Tomorrow: add a rain layer to finish it</p></div>
+</div><div class="tabbar"><div class="tab on"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.5 L12 3.8 L20.5 10.5 V20 H14.5 V14.2 H9.5 V20 H3.5 Z"/></svg><span>Home</span></div><div class="tab"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.2 5.6 a1.9 1.9 0 1 1 1.8 2.3 V9.2 L3.4 15.4 C2.8 15.9 3.1 16.9 3.9 16.9 H20.1 C20.9 16.9 21.2 15.9 20.6 15.4 L12 9.2"/></svg><span>Closet</span></div><div class="tab"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3.2"/><path d="M8.6 7 L10 4.6 H14 L15.4 7"/><circle cx="12" cy="13.4" r="3.4"/></svg><span>Add</span></div><div class="tab"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3.5 H13 L13.8 9.6 L20.5 12.8 V14.6 L13.8 13 L13.3 17.6 L15.4 19.2 V20.6 L12 19.8 L8.6 20.6 V19.2 L10.7 17.6 L10.2 13 L3.5 14.6 V12.8 L10.2 9.6 Z"/></svg><span>TripFit</span></div><div class="tab"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 19.5 V12 M12 19.5 V5 M18.5 19.5 V9" stroke-width="2.8"/></svg><span>Insights</span></div></div><div class="homebar"></div></div></div><figcaption>Home: "Snap it" first, Shop only after "I don't have one"</figcaption></figure><!--/gen:P_HOME--></div>
+      <div class="notes">
+        <span class="lever"><i style="background:var(--trigger)"></i>Asks at the right time</span>
+        <h3>Ask when tomorrow needs a piece</h3>
+        <div class="facts"><div><b><span data-k="L_T1">+8.3</span> points</b><span>more sign-ups whose closet makes an outfit (likely <span data-k="R_T1">5.8 to 11.4</span>)</span></div><div><b><span data-k="ACT_T1">+10</span> points</b><span>more sign-ups who add any piece</span></div><div><b>3 days</b><span>to build, ships over the air</span></div></div>
+        <p>Lead the gap card with "Have one? Snap it" and move Shop behind "I don't have one". When tomorrow's forecast needs something the closet lacks, send one evening push, at most twice a week. The engine already records these gaps.</p>
+        <p><strong>Why it should work.</strong> Airship's 2026 benchmarks report 37% more direct opens for pushes personalized on recent behavior, location or journey, and a median iOS opt-in near 49%. It also keeps the affiliate plan honest: a Shop link appears only after someone says they don't own the piece.</p>
+      </div>
+    </div>
+
+    <div class="board">
+      <div class="phones"><!--gen:P_PROG--><figure class="ph"><div class="phone"><div class="screen navy"><div class="island"></div><div class="sbar"><span>9:41</span><span class="ico"><svg width="16" height="10" viewBox="0 0 16 10"><rect x="0" y="6" width="3" height="4" rx=".8" fill="currentColor"/><rect x="4.3" y="4" width="3" height="6" rx=".8" fill="currentColor"/><rect x="8.6" y="2" width="3" height="8" rx=".8" fill="currentColor"/><rect x="12.9" y="0" width="3" height="10" rx=".8" fill="currentColor"/></svg><svg width="14" height="10" viewBox="0 0 14 10"><path d="M7 9.4 L9.3 6.9 A3.3 3.3 0 0 0 4.7 6.9 Z" fill="currentColor"/><path d="M2.7 4.7 A6.1 6.1 0 0 1 11.3 4.7" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M.8 2.5 A8.8 8.8 0 0 1 13.2 2.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><svg width="24" height="11" viewBox="0 0 24 11"><rect x=".5" y=".5" width="20" height="10" rx="3" fill="none" stroke="currentColor" stroke-opacity=".5"/><rect x="2" y="2" width="14" height="7" rx="1.6" fill="currentColor"/><rect x="21.5" y="3.6" width="1.6" height="3.8" rx=".8" fill="currentColor" fill-opacity=".5"/></svg></span></div>
+<div class="body">
+  <div class="between"><span class="h-s">My Closet</span><span class="m">14 pieces</span></div>
+  <div class="glass prog">
+    <div class="bigline"><span class="big">30</span><span class="m">outfits your closet can make</span></div>
+    <div class="meter"><div class="fill" style="width:57%"></div><i style="left:20%"></i><i style="left:40%"></i><i style="left:60%"></i><i style="left:80%"></i></div>
+    <div class="ticks"><span>3</span><span>8</span><span>15</span><span>25</span><span>40</span></div>
+    <ul class="miles">
+      <li class="done"><b><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 L10 17 L19 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b>First outfit</li>
+      <li class="done"><b><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 L10 17 L19 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b>Layers for cold days</li>
+      <li class="next"><b></b>Two weeks without a repeat · 1 to go</li>
+      <li><b></b>Style DNA preview</li>
+    </ul>
+  </div>
+  <div class="glass nextbest"><svg class="cut" width="40" height="24" aria-hidden="true"><use href="#sneaker" fill="url(#gk)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg><div><b>Shoes add the most</b><p class="m sm">A third pair: +15 outfits</p></div><span class="btn-white xs">Snap</span></div>
+  <div class="tiles"><div class="tile"><svg class="cut" width="40" height="40" aria-hidden="true"><use href="#tee" fill="url(#gw)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg></div><div class="tile"><svg class="cut" width="40" height="40" aria-hidden="true"><use href="#jeans" fill="url(#gd)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg></div><div class="tile"><svg class="cut" width="40" height="40" aria-hidden="true"><use href="#shirt" fill="url(#gr)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg></div><div class="tile"><svg class="cut" width="40" height="40" aria-hidden="true"><use href="#sweater" fill="url(#gcr)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg></div><div class="tile"><svg class="cut" width="40" height="40" aria-hidden="true"><use href="#trousers" fill="url(#gs)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg></div><div class="tile"><svg class="cut" width="40" height="40" aria-hidden="true"><use href="#jacket" fill="url(#go)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg></div></div>
+</div><div class="tabbar"><div class="tab"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.5 L12 3.8 L20.5 10.5 V20 H14.5 V14.2 H9.5 V20 H3.5 Z"/></svg><span>Home</span></div><div class="tab on"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.2 5.6 a1.9 1.9 0 1 1 1.8 2.3 V9.2 L3.4 15.4 C2.8 15.9 3.1 16.9 3.9 16.9 H20.1 C20.9 16.9 21.2 15.9 20.6 15.4 L12 9.2"/></svg><span>Closet</span></div><div class="tab"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3.2"/><path d="M8.6 7 L10 4.6 H14 L15.4 7"/><circle cx="12" cy="13.4" r="3.4"/></svg><span>Add</span></div><div class="tab"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3.5 H13 L13.8 9.6 L20.5 12.8 V14.6 L13.8 13 L13.3 17.6 L15.4 19.2 V20.6 L12 19.8 L8.6 20.6 V19.2 L10.7 17.6 L10.2 13 L3.5 14.6 V12.8 L10.2 9.6 Z"/></svg><span>TripFit</span></div><div class="tab"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 19.5 V12 M12 19.5 V5 M18.5 19.5 V9" stroke-width="2.8"/></svg><span>Insights</span></div></div><div class="homebar"></div></div></div><figcaption>Closet: outfits, not a count, and the next best piece</figcaption></figure><!--/gen:P_PROG--></div>
+      <div class="notes">
+        <span class="lever"><i style="background:var(--motivation)"></i>Makes it more rewarding</span>
+        <h3>Show what the next piece unlocks</h3>
+        <div class="facts"><div><b><span data-k="L_M2">+5.0</span> points</b><span>more sign-ups whose closet makes an outfit (likely <span data-k="R_M2">3.7 to 6.7</span>)</span></div><div><b>3.5 days</b><span>to build, ships over the air</span></div></div>
+        <p>Replace the piece count with the number of outfits the closet can make, and add a meter whose early milestones come quickly: 3, 8, 15, then 25 and 40. Name the next best piece. With 5 tops, 3 bottoms and 2 pairs of shoes, a third pair adds 15 outfits and a fourth bottom adds 10.</p>
+        <p><strong>Why it should work.</strong> Car-wash loyalty cards with two free stamps were completed 34% of the time, against 19% for blank cards with the same reward. Across 32 experiments, progress bars cut drop-off only when early progress felt fast; slow starts raised it.</p>
+      </div>
+    </div>
+
+    <div class="board">
+      <div class="phones"><!--gen:P_WEAR--><figure class="ph"><div class="phone"><div class="screen sky-morning"><div class="island"></div><div class="sbar"><span>9:41</span><span class="ico"><svg width="16" height="10" viewBox="0 0 16 10"><rect x="0" y="6" width="3" height="4" rx=".8" fill="currentColor"/><rect x="4.3" y="4" width="3" height="6" rx=".8" fill="currentColor"/><rect x="8.6" y="2" width="3" height="8" rx=".8" fill="currentColor"/><rect x="12.9" y="0" width="3" height="10" rx=".8" fill="currentColor"/></svg><svg width="14" height="10" viewBox="0 0 14 10"><path d="M7 9.4 L9.3 6.9 A3.3 3.3 0 0 0 4.7 6.9 Z" fill="currentColor"/><path d="M2.7 4.7 A6.1 6.1 0 0 1 11.3 4.7" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M.8 2.5 A8.8 8.8 0 0 1 13.2 2.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><svg width="24" height="11" viewBox="0 0 24 11"><rect x=".5" y=".5" width="20" height="10" rx="3" fill="none" stroke="currentColor" stroke-opacity=".5"/><rect x="2" y="2" width="14" height="7" rx="1.6" fill="currentColor"/><rect x="21.5" y="3.6" width="1.6" height="3.8" rx=".8" fill="currentColor" fill-opacity=".5"/></svg></span></div>
+<div class="body">
+  <div class="homehead"><span class="city">Brooklyn</span><span class="temp">52°</span><span class="cond">Sunny · 61° by 2 pm</span></div>
+  <div class="glass ocard"><div class="ohead"><span class="badge">My Closet</span><span class="score">84</span></div>
+  <div class="pieces"><div class="pc"><svg class="cut" width="44" height="44" aria-hidden="true"><use href="#tee" fill="url(#gw)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg><span>White tee</span></div><div class="pc"><svg class="cut" width="44" height="44" aria-hidden="true"><use href="#jeans" fill="url(#gd)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg><span>Blue jeans</span></div><div class="pc"><svg class="cut" width="44" height="26" aria-hidden="true"><use href="#sneaker" fill="url(#gsn)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg><span>White sneakers</span></div></div>
+  <div class="btn-white">Wore this today</div>
+  <div class="underlink isnew"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3.2"/><path d="M8.6 7 L10 4.6 H14 L15.4 7"/><circle cx="12" cy="13.4" r="3.4"/></svg><span>Wore something else</span></div></div>
+</div><div class="tabbar"><div class="tab on"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.5 L12 3.8 L20.5 10.5 V20 H14.5 V14.2 H9.5 V20 H3.5 Z"/></svg><span>Home</span></div><div class="tab"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.2 5.6 a1.9 1.9 0 1 1 1.8 2.3 V9.2 L3.4 15.4 C2.8 15.9 3.1 16.9 3.9 16.9 H20.1 C20.9 16.9 21.2 15.9 20.6 15.4 L12 9.2"/></svg><span>Closet</span></div><div class="tab"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3.2"/><path d="M8.6 7 L10 4.6 H14 L15.4 7"/><circle cx="12" cy="13.4" r="3.4"/></svg><span>Add</span></div><div class="tab"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3.5 H13 L13.8 9.6 L20.5 12.8 V14.6 L13.8 13 L13.3 17.6 L15.4 19.2 V20.6 L12 19.8 L8.6 20.6 V19.2 L10.7 17.6 L10.2 13 L3.5 14.6 V12.8 L10.2 9.6 Z"/></svg><span>TripFit</span></div><div class="tab"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 19.5 V12 M12 19.5 V5 M18.5 19.5 V9" stroke-width="2.8"/></svg><span>Insights</span></div></div><div class="homebar"></div></div></div><figcaption>Home's outfit card as it is today, plus one link (dashed outline = new)</figcaption></figure><figure class="ph"><div class="phone"><div class="screen navy"><div class="island"></div><div class="sbar"><span>9:41</span><span class="ico"><svg width="16" height="10" viewBox="0 0 16 10"><rect x="0" y="6" width="3" height="4" rx=".8" fill="currentColor"/><rect x="4.3" y="4" width="3" height="6" rx=".8" fill="currentColor"/><rect x="8.6" y="2" width="3" height="8" rx=".8" fill="currentColor"/><rect x="12.9" y="0" width="3" height="10" rx=".8" fill="currentColor"/></svg><svg width="14" height="10" viewBox="0 0 14 10"><path d="M7 9.4 L9.3 6.9 A3.3 3.3 0 0 0 4.7 6.9 Z" fill="currentColor"/><path d="M2.7 4.7 A6.1 6.1 0 0 1 11.3 4.7" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M.8 2.5 A8.8 8.8 0 0 1 13.2 2.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><svg width="24" height="11" viewBox="0 0 24 11"><rect x=".5" y=".5" width="20" height="10" rx="3" fill="none" stroke="currentColor" stroke-opacity=".5"/><rect x="2" y="2" width="14" height="7" rx="1.6" fill="currentColor"/><rect x="21.5" y="3.6" width="1.6" height="3.8" rx=".8" fill="currentColor" fill-opacity=".5"/></svg></span></div>
+<div class="body">
+  <div class="sheethead"><span class="xbtn">×</span><span class="h-s xs">What did you wear?</span><span></span></div>
+  <p class="m sm c">Ojo's pick is filled in. Tap a piece to change it.</p>
+  <div class="slotrow"><span class="lab">Top</span><svg class="cut" width="30" height="30" aria-hidden="true"><use href="#tee" fill="url(#gw)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg><span class="nm">White tee</span><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6 L15 12 L9 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <div class="slotrow"><span class="lab">Bottom</span><svg class="cut" width="30" height="30" aria-hidden="true"><use href="#jeans" fill="url(#gd)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg><span class="nm">Blue jeans</span><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6 L15 12 L9 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <div class="slotrow"><span class="lab">Shoes</span><svg class="cut" width="34" height="20" aria-hidden="true"><use href="#sneaker" fill="url(#gsn)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg><span class="nm">White sneakers</span><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6 L15 12 L9 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <div class="slotrow"><span class="lab">Layer</span><svg class="cut" width="30" height="30" aria-hidden="true"><use href="#shirt" fill="url(#gn)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg><span class="nm">Navy overshirt<em>New · added to your closet</em></span><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6 L15 12 L9 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <div class="snaprow"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3.2"/><path d="M8.6 7 L10 4.6 H14 L15.4 7"/><circle cx="12" cy="13.4" r="3.4"/></svg><span>Snap a piece Ojo hasn't seen</span></div>
+  <div class="link c">Pick one of Ojo's outfits instead</div>
+  <div class="grow"></div>
+  <p class="m sm c">15 of 40 free pieces</p>
+  <div class="btn-white">Log this outfit</div>
+</div><div class="homebar"></div></div></div><figcaption>The picker it opens. It ends on the same "Logged for today" panel, replacing the day's entry</figcaption></figure><!--/gen:P_WEAR--></div>
+      <div class="notes">
+        <span class="lever"><i style="background:var(--trigger)"></i>Asks at the right time</span>
+        <h3>Grow the closet from what people wear</h3>
+        <div class="facts"><div><b><span data-k="L_T2">+4.9</span> points</b><span>more sign-ups whose closet makes an outfit (likely <span data-k="R_T2">3.2 to 6.8</span>)</span></div><div><b><span data-k="ACT_T2">+19</span> points</b><span>more sign-ups who add any piece, the most of any idea</span></div><div><b>5 days</b><span>to build, ships over the air</span></div></div>
+        <p>No new card. Home's outfit card gets one link, Wore something else, next to Wore this today. It opens a picker with Ojo's pick filled in: swap any piece, or snap one Ojo hasn't seen, and it joins your closet. The existing Wore something else? link under Logged for today opens the same picker, and logging replaces the day's entry instead of adding a second one. Over a few weeks the closet fills with the pieces in real rotation, which are the ones the engine needs.</p>
+        <p><strong>Why it should work.</strong> People wear a minority of what they own. UK wardrobes hold about 118 items per person, with more than a quarter unworn for a year, and Indyx's active users leave a quarter unworn. Duolingo learners on a seven-day streak are 2.4 times as likely to come back the next day.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="research">
+  <div class="wrap">
+    <div class="sechead">
+      <p class="eyebrow">Research</p>
+      <h2>What other closet apps do</h2>
+      <p class="col fine">From each company's own help pages and listings, checked November 2026. Sources are listed at the end.</p>
+    </div>
+    <div class="tbl-wrap">
+      <table class="tbl tbl-c">
+        <thead><tr><th scope="col">App</th><th scope="col">How it cuts the work of adding pieces</th><th scope="col">Free tier</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Whering</th><td>Up to 15 photos at once, each becoming an item. Share an image from a shop's site straight into the app. Search a community database and starter basics. Tag many items at once.</td><td>Unlimited pieces</td></tr>
+          <tr><th scope="row">Indyx</th><td>Your own photos, forwarded receipts or product links. The Catalog: an archivist visits and catalogs up to 100 items in five hours for $295, in nine metro areas.</td><td>Paid tiers $12.99/mo or $74.99/yr</td></tr>
+          <tr><th scope="row">Acloset</th><td>Connect Gmail (read-only) to find clothes in purchase emails, reaching back up to five years, or forward receipts to a personal address.</td><td>Up to 100 items</td></tr>
+          <tr><th scope="row">Alta</th><td>Forward receipts, search its database, paste a product link, or take a photo and let it find the original product image.</td><td>Not checked</td></tr>
+          <tr><th scope="row">Fits</th><td>Forward order emails to a personal address, then deselect anything returned before it imports.</td><td>Not checked</td></tr>
+          <tr><th scope="row">Cladwell</th><td>Pick similar pieces from its database with no photos, or snap a photo.</td><td>Subscription</td></tr>
+          <tr><th scope="row">GetWardrobe</th><td>Multi-photo upload lands on one multi-item edit screen. Import from a website or screenshot. Automatic background removal and color detection.</td><td>Not checked</td></tr>
+          <tr><th scope="row">PutTogether</th><td>"Snap a photo of what you're wearing" builds an illustrated closet, per a listing aggregator.</td><td>Daily outfit free; paid tiers</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="col" style="color:var(--ink-2)">Nobody has a weather reason to add a piece. Every competitor asks for clothes in general; only Ojo knows that tomorrow needs a rain layer, which is why the weather-gap prompts and the onboarding outfit are the ideas worth owning.</p>
+
+    <div class="sechead" style="margin-top:14px"><h3>What the behavior research says</h3></div>
+    <ul class="evid">
+      <li><b>Head starts get finished</b><p>Car-wash cards needing eight stamps were completed 19% of the time; cards needing ten with two pre-stamped, 34% (Nunes and Drèze, 2006).</p><p class="use">Used in the progress meter: it starts part-filled, because onboarding pieces count.</p></li>
+      <li><b>People speed up near a goal</b><p>Coffee-card members bought faster as they neared the free coffee, and a 12-stamp card with two bonus stamps finished faster than a plain 10-stamp card (Kivetz, Urminsky and Zheng, 2006).</p><p class="use">Used in the progress meter: milestones sit close together early.</p></li>
+      <li><b>Progress bars only help when they start fast</b><p>Across 32 experiments, constant progress bars didn't reduce drop-off, fast-to-slow bars did, and slow-to-fast bars increased it (Villar, Callegaro and Yang, 2013).</p><p class="use">Used in the progress meter: milestones at 3, 8, 15, 25 and 40, not an even bar.</p></li>
+      <li><b>Finished things feel valuable</b><p>People value what they assembled more than the same thing pre-built, but the effect disappears when they don't finish (Norton, Mochon and Ariely, 2012).</p><p class="use">Used in the onboarding outfit: the first sitting ends on a complete outfit.</p></li>
+      <li><b>One memorable early goal</b><p>Facebook's growth team focused on getting new users to seven friends in ten days; Andrew Chen notes the exact number matters less than a goal people remember.</p><p class="use">Used in the onboarding outfit: top, bottom and shoes on day one.</p></li>
+      <li><b>Relevant pushes get opened</b><p>Airship's 2026 benchmarks: personalization on behavior, location or journey lifts direct opens 37%; median iOS opt-in is 48.85%.</p><p class="use">Used in the weather-gap prompts: one specific ask, at most twice a week.</p></li>
+      <li><b>Daily loops build habits</b><p>Duolingo reports that learners on a seven-day streak are 2.4 times as likely to continue the next day. That's a correlation, not proof of cause.</p><p class="use">Used in wear-to-add mornings: a reason to open Ojo each morning that also grows the closet.</p></li>
+      <li><b>Gamification works, in context</b><p>A review of 24 studies found mostly positive effects that depend heavily on the setting and the people (Hamari, Koivisto and Sarsa, 2014).</p><p class="use">Why there are no badges here: every milestone is tied to something the closet can now do.</p></li>
+    </ul>
+    <p class="fine col">Two popular figures were checked and dropped. The claim that people wear 20% of their clothes traces to no study (surveys range from about a quarter unworn to over 70%), and a widely repeated comparison of triggered and generic push open rates couldn't be traced to its source.</p>
+  </div>
+</section>
+
+<section id="later">
+  <div class="wrap">
+    <div class="sechead">
+      <p class="eyebrow">Not now</p>
+      <h2>What to skip, and why</h2>
+    </div>
+    <ul class="skip">
+      <li><b>Flat-lay, several pieces per photo</b><p>Strong on volume (<span data-k="PC_A4">+1.4</span> pieces per sign-up), but it needs native work. Apple's foreground-instance request labels each subject separately and documents no instance limit, yet touching pieces merge, so it needs real testing. It also needs a store build. Do it in the next native release, once people show they use rapid capture.</p></li>
+      <li><b>Share to Ojo from shops</b><p>Needs a share-extension target, so a store build, and adds only <span data-k="L_A5">+3.3</span> points. Bundle it with flat-lay.</p></li>
+      <li><b>Forward order emails</b><p>15 build days plus a privacy-policy rewrite, for <span data-k="L_A6">+2.5</span> points. Reading Gmail directly needs Google's restricted-scope verification and a yearly security assessment, and Ojo's privacy policy says it doesn't access Gmail, which is why the Gmail trip scanner in <code>server/src/routes/trips.ts</code> is switched off. A forwarding address avoids the scope, but each retailer's email format is ongoing parsing work.</p></li>
+      <li><b>Barcode scan</b><p>Tags are gone from most clothes people already own, so it adds only <span data-k="L_A7">+1.1</span> points. Barcode scanning is already on the "Not now" list; the model agrees.</p></li>
+      <li><b>Pro-week reward at 25 pieces</b><p>Does almost nothing today (<span data-k="L_M3">+0.1</span> points), because almost nobody gets near 25 pieces. After the plan ships it more than doubles Pro buyers, from <span data-k="ST_PRO">2.5</span> to <span data-k="SP_PRO">6.0</span> per 1,000 sign-ups. Revisit then.</p></li>
+      <li><b>Laundry-day sitting</b><p><span data-k="L_T3">+0.5</span> points on its own. It's a 1.5-day add-on worth doing once rapid capture exists.</p></li>
+      <li><b>A no-photo starter closet</b><p>Cladwell lets people pick generic pieces with no photos. Set aside: it conflicts with the August 26 decision that nothing generic gets saved to a person's closet.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section id="real">
+  <div class="wrap">
+    <div class="sechead">
+      <p class="eyebrow">Measurement</p>
+      <h2>Turn the model into measurement</h2>
+      <p class="col" style="color:var(--ink-2)">Ojo has no analytics SDK, so there's now a read-only script that prints aggregate counts from the database: how many pieces people have, how fast they add them, how sittings go, and whether bigger closets go with more use. It never prints an email, name, id or photo URL. Run it against production from your own terminal; the production connection string stays with you.</p>
+    </div>
+    <pre>MONGO_URI="&lt;production connection string&gt;" node scripts/closet-funnel-stats.js</pre>
+    <p class="col" style="color:var(--ink-2)">Save the JSON line it prints as <code>stats.json</code> and rerun the model. The baseline then centers on Ojo's real seconds per piece, first-sitting size and sign-up-day rate, and this page rebuilds from the new results.</p>
+    <pre>python3 scripts/closet-photo-model/model.py --stats stats.json
+python3 scripts/closet-photo-model/build_page.py</pre>
+    <p class="col" style="color:var(--ink-2)">After each change ships, run the stats script again two weeks later and compare sign-up weeks. That's the closest thing to an A/B test until there's analytics.</p>
+    <details>
+      <summary>The assumptions behind the model</summary>
+      <div class="tbl-wrap"><!--gen:TABLE_ASSUME--><table class="tbl tbl-a"><thead><tr><th scope="col">Assumption</th><th scope="col">Value used</th><th scope="col">Basis</th></tr></thead><tbody>
+<tr><th scope="row">Seconds per piece today</th><td>likely 85 s<br>range 65 s to 115 s</td><td>Seconds per piece in today&#x27;s flow. Dev DB: median 78 s between pieces for an expert; Indyx estimates ~2 min per item.</td></tr>
+<tr><th scope="row">Seconds people spend in one sitting</th><td>likely 200 s<br>range 140 s to 300 s</td><td>Seconds a person will spend in one sitting. Set so the first sitting yields ~2 pieces, as in the dev DB.</td></tr>
+<tr><th scope="row">Sign-ups who never add clothes</th><td>likely 35%<br>range 25% to 45%</td><td>Sign-ups who will never add clothes whatever the app does (weather-only users, browsers). Persona panel: 28% weather-only or loyal to another app. Assumption.</td></tr>
+<tr><th scope="row">Of the rest, add a piece on sign-up day</th><td>likely 40%<br>range 25% to 60%</td><td>Of the rest, share who add a piece on sign-up day. Onboarding names a closet but never asks for a piece. Assumption.</td></tr>
+<tr><th scope="row">App opens that turn into adding pieces</th><td>likely 5%<br>range 3% to 8%</td><td>Chance an app open turns into an adding sitting. Assumption.</td></tr>
+<tr><th scope="row">Come back the next day</th><td>likely 27%<br>range 22% to 32%</td><td>Day-1 return. Adjust iOS benchmark ~27%.</td></tr>
+<tr><th scope="row">Come back on day 30</th><td>likely 8%<br>range 5% to 11%</td><td>Day-30 return. Adjust iOS benchmark ~8%.</td></tr>
+<tr><th scope="row">Extra app opens once the closet makes an outfit</th><td>likely 1.4×<br>range 1.1× to 1.8×</td><td>How much more often people open the app once their own closet can make an outfit. Assumption; check with the stats script section 9.</td></tr>
+<tr><th scope="row">Notifications allowed</th><td>likely 50%<br>range 40% to 60%</td><td>Share with notifications allowed. Airship 2026 benchmarks: median iOS opt-in 48.85%.</td></tr>
+<tr><th scope="row">Buy Pro at the 40-piece cap</th><td>likely 8%<br>range 4% to 15%</td><td>Buys Pro when they hit the 40-piece cap wanting more. Assumption; persona panel was 1 buy + 2 maybe of 12.</td></tr>
+<tr><th scope="row">Already have photos of their clothes</th><td>likely 35%<br>range 20% to 50%</td><td>Has usable clothing photos already (screenshots, product shots). Assumption.</td></tr>
+<tr><th scope="row">Faster add flow: time per piece compared with today</th><td>likely 0.6×<br>range 0.5× to 0.72×</td><td>Seconds-per-piece multiplier (crop optional, one-tap accept, Save &amp; add another). eBay cut listing steps 50% with AI prefill.</td></tr>
+<tr><th scope="row">Rapid capture: seconds per piece</th><td>likely 24 s<br>range 16 s to 34 s</td><td>Seconds per piece in rapid capture (pick up, shoot, next; review at the end).</td></tr>
+<tr><th scope="row">Onboarding outfit: share who do the step</th><td>likely 40%<br>range 25% to 55%</td><td>Share who do the guided &quot;top, bottom, shoes&quot; step instead of skipping. Assumption; they may not be near their clothes.</td></tr>
+<tr><th scope="row">Progress meter: extra adding sittings</th><td>likely 1.2×<br>range 1.05× to 1.4×</td><td>More sittings start. Nunes &amp; Dreze: 34% vs 19% completion with a head start.</td></tr>
+<tr><th scope="row">Weather-gap push: share opened</th><td>likely 9%<br>range 5% to 14%</td><td>Push opens. Airship 2026: personalized, behavior-based pushes lift direct opens ~37%. Assumption for the level.</td></tr>
+<tr><th scope="row">Wear-to-add: app opens that use the card</th><td>likely 32%<br>range 20% to 45%</td><td>Opens where people use &quot;Wore something else&quot; on the outfit card.</td></tr>
+</tbody></table><!--/gen:TABLE_ASSUME--></div>
+    </details>
+    <div class="sechead" style="margin-top:14px"><h3>Questions for you</h3></div>
+    <ol class="qs">
+      <li>Should onboarding ask for photos? The onboarding outfit is the model's strongest single idea, but it adds effort before Home.</li>
+      <li>Is two evening pushes a week the right cap for weather-gap prompts?</li>
+      <li>The batch-import brief asks whether 20 photos is the right maximum per batch. The model used 20.</li>
+      <li>Once people regularly pass 20 pieces, would a Pro week as a reward sit right with how you want the free tier to feel?</li>
+    </ol>
+  </div>
+</section>
+
+<section id="sources">
+  <div class="wrap">
+    <div class="sechead"><p class="eyebrow">Sources</p></div>
+    <ul class="src">
+      <li><a href="https://www.businessoffashion.com/articles/technology/finery-aims-to-succeed-where-other-virtual-closets-have-not">Business of Fashion: Finery and earlier virtual closets</a></li>
+      <li><a href="https://keyt.com/stacker-home-garden/2026/10/29/can-you-really-organize-your-closet-with-an-app-how-to-tell-if-its-worth-your-time-to-set-one-up/">Stacker: Can you really organize your closet with an app? (Indyx time and wardrobe data)</a></li>
+      <li><a href="https://myindyx.com/how-it-works">Indyx: How it works</a></li>
+      <li><a href="https://www.myindyx.com/blog/what-to-expect-during-a-pro-indyx-wardrobe-cataloging-session">Indyx: What to expect during a cataloging session</a></li>
+      <li><a href="https://whering.co.uk/thoughts/upload-items-fast">Whering: How to upload items fast</a></li>
+      <li><a href="https://whering.co.uk/faq/adding-clothes">Whering: Adding clothes</a></li>
+      <li><a href="https://www.acloset.app/support/">Acloset: Support</a></li>
+      <li><a href="https://apps.apple.com/app/id6481705400">Alta Daily on the App Store</a></li>
+      <li><a href="https://www.thezoereport.com/fashion/fashion-ai-platforms">The Zoe Report: fashion AI platforms</a></li>
+      <li><a href="https://www.fits-app.com/knowledge/import-clothes-from-email-receipts">Fits: Import clothes from email receipts</a></li>
+      <li><a href="https://imore.com/cladwell-app-helps-you-dress-using-clothes-you-already-own">iMore: Cladwell</a></li>
+      <li><a href="https://help.getwardrobe.com/latest/items/add-items/">GetWardrobe: Add items</a></li>
+      <li><a href="https://chrome-stats.com/d/id6761279096">PutTogether listing (aggregator)</a></li>
+      <li><a href="https://msbfile03.usc.edu/digitalmeasures/jnunes/intellcont/Endowed%20Progress%20Effect-1.pdf">Nunes and Drèze (2006), The Endowed Progress Effect</a></li>
+      <li><a href="https://business.columbia.edu/sites/default/files-efs/pubfiles/1200/goalgradient.pdf">Kivetz, Urminsky and Zheng (2006), The Goal-Gradient Hypothesis Resurrected</a></li>
+      <li><a href="https://research.google/pubs/where-am-i-a-meta-analysis-of-experiments-on-the-effects-of-progress-indicators-for-web-surveys/">Villar, Callegaro and Yang (2013), progress indicators meta-analysis</a></li>
+      <li><a href="https://dash.harvard.edu/bitstream/handle/1/12136084/norton%20mochon%20ariely%20third%20round%5B1%5D.pdf">Norton, Mochon and Ariely (2012), The IKEA Effect</a></li>
+      <li><a href="https://research.aalto.fi/fi/publications/does-gamification-work-a-literature-review-of-empirical-studies-o/">Hamari, Koivisto and Sarsa (2014), Does Gamification Work?</a></li>
+      <li><a href="https://andrewchen.com/my-quora-answer-to-how-do-you-find-insights-like-facebooks-7-friends-in-10-days-to-grow-your-product-faster/">Andrew Chen on Facebook's "7 friends in 10 days"</a></li>
+      <li><a href="https://www.airship.com/mobile-app-push-notification-benchmarks-for-2026/">Airship: Push notification benchmarks for 2026</a></li>
+      <li><a href="https://blog.duolingo.com/how-duolingo-streak-builds-habit">Duolingo: How the streak builds habit</a></li>
+      <li><a href="https://www.adjust.com/blog/what-makes-a-good-retention-rate/">Adjust: What makes a good retention rate</a></li>
+      <li><a href="https://www.weforum.org/stories/2022/12/clothes-shopping-circular-sustainable-fast-fashion/">World Economic Forum: unworn clothes (WRAP figures)</a></li>
+      <li><a href="https://www.digitalcommerce360.com/2025/04/15/ebay-ai-aided-tool-cut-steps-create-listings/amp/">Digital Commerce 360: eBay's AI listing flow</a></li>
+      <li><a href="https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification">Google: Restricted scope verification</a></li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">Built from <code>scripts/closet-photo-model</code> (model.py, build_page.py) and <code>scripts/closet-funnel-stats.js</code>, November 28, 2026. Model outputs are simulations, not measurements.</div>
+</footer>
+
+<div id="tip" hidden></div>
+<script>
+(() => {
+  const tip = document.getElementById('tip');
+  const put = (x, y) => {
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    let left = x + 14, top = y + 14;
+    if (left + w > innerWidth - 8) left = x - w - 14;
+    if (top + h > innerHeight - 8) top = y - h - 14;
+    tip.style.left = Math.max(8, left) + 'px';
+    tip.style.top = Math.max(8, top) + 'px';
+  };
+  const show = (el) => { tip.textContent = el.getAttribute('data-tip'); tip.hidden = false; };
+  document.querySelectorAll('[data-tip]').forEach((el) => {
+    el.addEventListener('pointerenter', (e) => { show(el); put(e.clientX, e.clientY); });
+    el.addEventListener('pointermove', (e) => put(e.clientX, e.clientY));
+    el.addEventListener('pointerleave', () => { tip.hidden = true; });
+    el.addEventListener('focus', () => { const r = el.getBoundingClientRect(); show(el); put(r.right, r.top); });
+    el.addEventListener('blur', () => { tip.hidden = true; });
+  });
+})();
+</script>

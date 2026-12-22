@@ -1,0 +1,506 @@
+<title>Wear-to-Add Morning Card</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Outfit:wght@200;300;400;500;600;700&display=swap">
+<style>
+/* Layout: an Ojo night-sky report. Reading text sits in a 720px column on a 1160px stage; charts and phone storyboards use the full stage. */
+:root {
+  color-scheme: dark;
+  --bg: #0A1020;
+  --panel: #111A2E;
+  --panel-2: #172340;
+  --line: #22304E;
+  --line-2: #33456B;
+  --ink: #F3F6FC;
+  --ink-2: #BAC4DA;
+  --ink-3: #8C98B2;
+  --sky: #7DD3FC;
+  --mint: #4FEEC3;
+  --amber: #FBBF24;
+  --ability: #3987e5;
+  --motivation: #d95926;
+  --trigger: #199e70;
+  --display: "DM Serif Display", Georgia, "Times New Roman", serif;
+  --body: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+a { color: var(--sky); text-underline-offset: 2px; }
+a:hover { color: #BAE6FD; }
+:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; border-radius: 4px; }
+code { font-family: var(--mono); font-size: .86em; background: rgba(255,255,255,.07); border: 1px solid var(--line); padding: 1px 5px; border-radius: 6px; color: #DCE4F5; }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(2.4rem, 6vw, 4.1rem); line-height: 1.02; letter-spacing: -.01em; }
+h2 { font-size: clamp(1.75rem, 3.6vw, 2.5rem); line-height: 1.08; }
+h3 { font-size: 1.4rem; line-height: 1.2; }
+p { margin: 0; }
+ul, ol { margin: 0; }
+.wrap { max-width: 1160px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.col { max-width: 720px; }
+.eyebrow { font-size: .76rem; letter-spacing: .15em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
+.lede { font-size: 1.16rem; line-height: 1.58; color: var(--ink-2); }
+.fine { font-size: .86rem; color: var(--ink-3); }
+section { padding-block: 64px 0; }
+section > .wrap { display: flex; flex-direction: column; gap: 22px; }
+.sechead { display: flex; flex-direction: column; gap: 10px; }
+
+/* hero */
+.hero { margin-top: calc(-1 * env(safe-area-inset-top, 0px)); padding-top: calc(env(safe-area-inset-top, 0px) + 56px); padding-bottom: 44px;
+  background: radial-gradient(70% 90% at 85% 0%, rgba(56,189,248,.18), transparent 60%), linear-gradient(180deg, #020617 0%, #0C1445 52%, #15224f 82%, var(--bg) 100%); }
+.hero .wrap { display: flex; flex-direction: column; gap: 22px; }
+.results { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); margin-top: 6px; max-width: 880px; }
+.results > div { padding: 12px 12px 12px 0; border-bottom: 1px solid rgba(255,255,255,.12); }
+.results .hd { font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; align-self: end; }
+.results .rl { color: var(--ink-2); font-size: .95rem; line-height: 1.35; }
+.results .v { font-size: clamp(1.45rem, 3.4vw, 2.3rem); font-weight: 300; line-height: 1.1; }
+.results .v.last { color: var(--sky); font-weight: 400; }
+
+/* plan */
+.plan { list-style: none; padding: 0; counter-reset: step; display: grid; gap: 12px; }
+.plan > li { counter-increment: step; display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 4px 14px; padding: 18px 20px; border-radius: 20px; background: var(--panel); border: 1px solid var(--line); }
+.plan > li::before { content: counter(step); grid-row: span 2; font-family: var(--display); font-size: 2rem; line-height: 1; color: var(--sky); }
+.plan h3 { font-size: 1.2rem; }
+.plan h3 span { font-family: var(--body); font-size: .86rem; color: var(--ink-3); margin-left: 6px; }
+.plan p { color: var(--ink-2); }
+.plan > li.later::before { color: var(--ink-3); }
+
+/* diagnosis */
+.finds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 36px; }
+.finds > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.finds h3 { font-family: var(--body); font-weight: 600; font-size: 1.06rem; }
+.finds p { color: var(--ink-2); font-size: .98rem; }
+figure { margin: 0; }
+.fig { display: flex; flex-direction: column; gap: 12px; padding: 22px; border-radius: 22px; background: var(--panel); border: 1px solid var(--line); }
+.fig figcaption { color: var(--ink-3); font-size: .9rem; max-width: 760px; }
+.scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.diagram, .chart { display: block; width: 100%; min-width: 760px; height: auto; font-family: var(--body); }
+.diagram text { fill: var(--ink); font-size: 13px; font-weight: 500; }
+.diagram .d-s { fill: var(--ink-3); font-size: 11.5px; font-weight: 400; }
+.diagram .d-h { font-family: var(--display); font-size: 18px; font-weight: 400; fill: var(--ink); }
+.diagram .d-h.new { fill: var(--sky); }
+.diagram .d-m { fill: var(--ink-3); font-size: 12px; font-weight: 400; }
+.diagram .bx { fill: var(--panel-2); stroke: var(--line-2); stroke-width: 1; }
+.diagram .new .bx { stroke: rgba(125,211,252,.65); }
+.diagram line, .diagram path { stroke: #8C98B2; stroke-width: 1.5; fill: none; }
+.diagram .new line, .diagram .new path { stroke: var(--sky); }
+
+/* charts */
+.c-lg { fill: var(--ink-2); font-size: 13px; }
+.c-mu { fill: var(--ink-3); font-size: 12px; }
+.c-h { fill: var(--ink); font-size: 14px; font-weight: 600; }
+.c-tick { fill: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.c-grid { stroke: var(--line); stroke-width: 1; }
+.c-axis { stroke: var(--line-2); stroke-width: 1; }
+.c-row { stroke: var(--line); stroke-width: 1; opacity: .55; }
+.c-lbl { fill: var(--ink); font-size: 14px; font-weight: 500; }
+.c-code { fill: var(--ink-3); font-weight: 600; }
+.c-val { fill: var(--ink); font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.c-lbl2 { fill: var(--ink-2); font-size: 13px; font-weight: 500; }
+.c-zone { fill: rgba(79,238,195,.06); stroke: rgba(79,238,195,.28); stroke-width: 1; }
+.c-zl { fill: var(--mint); font-size: 12.5px; font-weight: 600; }
+.c-br { fill: none; stroke: var(--ink-3); stroke-width: 1; }
+.mk { outline: none; }
+.mk:hover circle:first-of-type, .mk:focus-visible circle:first-of-type { stroke: var(--ink); }
+#tip { position: fixed; z-index: 50; max-width: 300px; padding: 8px 11px; border-radius: 10px; background: #0B1324; border: 1px solid var(--line-2); color: var(--ink); font-size: 13px; line-height: 1.4; pointer-events: none; box-shadow: 0 10px 28px rgba(0,0,0,.45); }
+.rank { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 28px; }
+.rank > div { display: flex; flex-direction: column; gap: 2px; }
+.rank b { font-size: 1.7rem; font-weight: 300; line-height: 1.1; }
+.rank > div > span { color: var(--ink-3); font-size: .9rem; }
+.sens { list-style: none; padding: 0; display: grid; gap: 6px; max-width: 620px; counter-reset: s; }
+.sens li { counter-increment: s; display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line); color: var(--ink-2); }
+.sens li::before { content: counter(s); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sens b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* tables */
+.tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+.tbl { width: 100%; min-width: 760px; border-collapse: collapse; font-size: .9rem; }
+.tbl th, .tbl td { padding: 10px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.tbl tr:last-child th, .tbl tr:last-child td { border-bottom: 0; }
+.tbl thead th { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
+.tbl td { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.tbl tbody th { font-weight: 500; color: var(--ink); }
+.tbl tr.hl th, .tbl tr.hl td { background: rgba(57,135,229,.12); color: var(--ink); }
+.tbl-a td:last-child { min-width: 340px; }
+.tbl-c td:nth-child(2) { min-width: 330px; }
+details { border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+details > summary { cursor: pointer; padding: 14px 18px; font-weight: 600; color: var(--ink); }
+details[open] > summary { border-bottom: 1px solid var(--line); }
+details .tbl-wrap { border: 0; border-radius: 0 0 16px 16px; }
+pre { margin: 0; padding: 14px 16px; border-radius: 14px; background: #070C18; border: 1px solid var(--line); overflow-x: auto; font-family: var(--mono); font-size: .86rem; color: #DCE4F5; line-height: 1.5; }
+
+/* storyboards */
+.board { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 36px; align-items: start; padding: 28px; border-radius: 28px; background: var(--panel); border: 1px solid var(--line); }
+.phones { display: flex; flex-wrap: wrap; gap: 22px; justify-content: center; }
+.notes { display: flex; flex-direction: column; gap: 14px; min-width: 0; max-width: 560px; padding-top: 6px; }
+.lever { display: inline-flex; align-items: center; gap: 8px; font-size: .74rem; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; color: var(--ink-2); }
+.lever i { width: 10px; height: 10px; border-radius: 50%; }
+.facts { display: flex; flex-wrap: wrap; gap: 10px 28px; padding-block: 4px; }
+.facts div { display: flex; flex-direction: column; }
+.facts b { font-size: 1.45rem; font-weight: 400; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.facts div > span { font-size: .82rem; color: var(--ink-3); }
+.notes p { color: var(--ink-2); }
+.notes p strong { color: var(--ink); font-weight: 600; }
+
+/* research */
+.evid { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 36px; }
+.evid li { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.evid b { font-weight: 600; color: var(--ink); }
+.evid p { color: var(--ink-2); font-size: .96rem; }
+.evid .use { color: var(--ink-3); font-size: .9rem; }
+.skip { list-style: none; padding: 0; display: grid; gap: 0; }
+.skip li { display: grid; grid-template-columns: minmax(150px, 230px) minmax(0, 1fr); gap: 6px 24px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.skip li b { color: var(--ink); font-weight: 600; }
+.skip li p { color: var(--ink-2); }
+.qs { padding-left: 20px; display: grid; gap: 8px; color: var(--ink-2); max-width: 760px; }
+.src { padding-left: 18px; columns: 2 320px; column-gap: 36px; font-size: .88rem; color: var(--ink-3); }
+.src li { break-inside: avoid; margin-bottom: 6px; }
+footer { padding-block: 56px 48px; color: var(--ink-3); font-size: .85rem; }
+
+/* ── phone mockups ── */
+.ph { margin: 0; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.ph figcaption { font-size: .82rem; color: var(--ink-3); text-align: center; max-width: 268px; line-height: 1.35; }
+.phone { width: 268px; height: 580px; flex: none; padding: 9px; border-radius: 46px; background: linear-gradient(150deg, #2b3552, #070a12 45%, #151c2e); box-shadow: 0 0 0 1px #2b3754, 0 26px 50px -20px rgba(0,0,0,.8); }
+.screen { position: relative; height: 100%; overflow: hidden; border-radius: 37px; color: #fff; font-family: var(--body); font-size: 11px; line-height: 1.4; isolation: isolate; }
+.island { position: absolute; z-index: 8; top: 9px; left: 50%; width: 80px; height: 23px; margin-left: -40px; border-radius: 14px; background: #000; }
+.sbar { position: absolute; z-index: 7; inset: 0 0 auto; height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 3px 20px 0 30px; font-size: 12px; font-weight: 600; color: #fff; }
+.sbar .ico { display: flex; gap: 4px; align-items: center; }
+.homebar { position: absolute; z-index: 9; bottom: 6px; left: 50%; width: 90px; height: 4px; margin-left: -45px; border-radius: 3px; background: rgba(255,255,255,.82); }
+.body { position: absolute; z-index: 2; inset: 40px 0 0; padding: 8px 14px 28px; display: flex; flex-direction: column; gap: 9px; }
+.grow { flex: 1; }
+.screen .c { text-align: center; }
+.screen .m { color: rgba(255,255,255,.7); margin: 0; }
+.screen .sm { font-size: 10px; }
+.h-s { font-family: var(--display); font-size: 20px; line-height: 1.12; }
+.h-s.xs { font-size: 16px; }
+.eyebrow-s { font-size: 8.5px; letter-spacing: .13em; text-transform: uppercase; font-weight: 600; color: rgba(255,255,255,.85); }
+.screen .link { color: rgba(255,255,255,.78); font-weight: 500; font-size: 10.5px; }
+.between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.glass { background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.18); border-radius: 18px; padding: 10px 12px; box-shadow: inset 0 1px 0 rgba(255,255,255,.14); -webkit-backdrop-filter: blur(16px) saturate(150%); backdrop-filter: blur(16px) saturate(150%); }
+.btn-white, .btn-glass, .btn-hero { display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 999px; padding: 9px 12px; font-weight: 600; font-size: 11.5px; white-space: nowrap; }
+.btn-white { background: rgba(255,255,255,.93); color: #0D1B2A; }
+.btn-glass { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.24); font-weight: 500; }
+.btn-hero { background: linear-gradient(90deg, rgba(79,238,195,.42), rgba(101,186,2,.42)), rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.3); }
+.btn-white.xs { padding: 6px 11px; font-size: 10.5px; }
+.cut { flex: none; filter: drop-shadow(0 4px 5px rgba(0,0,0,.35)); }
+.ghost { flex: none; }
+.lift { filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 7px rgba(255,255,255,.75)) drop-shadow(0 12px 14px rgba(0,0,0,.25)); }
+.tabbar { position: absolute; z-index: 6; left: 10px; right: 10px; bottom: 16px; height: 48px; border-radius: 26px; display: flex; justify-content: space-around; align-items: center; background: rgba(18,26,44,.6); border: 1px solid rgba(255,255,255,.14); -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); }
+.tab { display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 8px; color: rgba(255,255,255,.62); }
+.tab.on { color: #fff; }
+.tab.on svg { color: #9ED8FF; }
+
+.navy { background: radial-gradient(130% 55% at 50% -5%, #22345a 0%, #0F172A 62%); }
+.sky-night { background: linear-gradient(180deg, #020617 0%, #0C1445 50%, #1D2B6B 100%); }
+.sky-rain { background: linear-gradient(180deg, #0C1A2E 0%, #1E3A5F 58%, #1D4ED8 135%); }
+.rainfx::before { content: ""; position: absolute; inset: 0; z-index: 0; background: repeating-linear-gradient(103deg, rgba(255,255,255,.07) 0 1px, transparent 1px 12px); -webkit-mask-image: linear-gradient(180deg, #000, transparent 72%); mask-image: linear-gradient(180deg, #000, transparent 72%); }
+.sky-morning { background: linear-gradient(180deg, #075985 0%, #0369A1 42%, #0284C7 78%, #38BDF8 130%); }
+.lock { background: linear-gradient(180deg, #0C1445 0%, #2B2A63 38%, #7A4677 72%, #D88A6E 100%); }
+
+/* onboarding */
+.onb { padding-top: 14px; }
+.dots { display: flex; gap: 5px; justify-content: center; }
+.dots i { width: 6px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.22); }
+.dots i.done { background: rgba(52,211,153,.65); }
+.dots i.on { width: 18px; background: rgba(255,255,255,.92); }
+.stepicon { align-self: center; width: 52px; height: 52px; margin-top: 6px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.2); }
+.slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
+.slot { position: relative; height: 94px; border-radius: 16px; border: 1.5px dashed rgba(255,255,255,.3); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 10px; color: rgba(255,255,255,.72); }
+.slot.full { border: 1px solid rgba(255,255,255,.24); background: rgba(255,255,255,.08); color: #fff; }
+.tick { position: absolute; top: 6px; right: 6px; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; background: #34D399; color: #062b1f; }
+
+/* payoff */
+.outfit { display: flex; flex-direction: column; gap: 6px; padding: 12px; }
+.trio { display: flex; justify-content: center; align-items: flex-end; gap: 6px; }
+.trio.sm { justify-content: flex-start; gap: 4px; }
+.note { display: flex; flex-direction: column; gap: 6px; }
+.note b, .gap b { font-weight: 600; font-size: 11.5px; }
+
+/* add sheet */
+.sheethead { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 6px; text-align: center; }
+.xbtn { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.12); font-size: 15px; line-height: 1; }
+.count { font-size: 9.5px; padding: 3px 8px; border-radius: 999px; background: rgba(52,211,153,.16); border: 1px solid rgba(52,211,153,.4); color: #A7F3D0; }
+.stage { position: relative; height: 176px; border-radius: 20px; display: grid; place-items: center; background: radial-gradient(60% 60% at 50% 45%, rgba(255,255,255,.14), rgba(255,255,255,.03) 70%), rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.12); }
+.stagetag { position: absolute; left: 10px; bottom: 9px; display: inline-flex; gap: 4px; align-items: center; font-size: 9px; color: rgba(255,255,255,.82); }
+.stagetag svg, .chip svg { color: #6EE7B7; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 5px 9px; border-radius: 999px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); font-size: 10.5px; font-weight: 500; }
+.sw { width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(0,0,0,.25); }
+.rowlink { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rowlink b { font-weight: 600; font-size: 11px; }
+
+/* rapid capture */
+.cam { background: #0b0d10; }
+.cam::before { content: ""; position: absolute; inset: 0; z-index: 0; background: repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 2px, transparent 2px 7px), radial-gradient(90% 60% at 50% 42%, #e4e8ed 0%, #c4ccd5 55%, #96a1ae 100%); }
+.cam::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, transparent 19%, transparent 60%, rgba(0,0,0,.66) 100%); }
+.camtop { position: absolute; z-index: 3; top: 44px; left: 12px; right: 12px; display: flex; align-items: center; justify-content: space-between; }
+.rbtn { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(20,24,32,.45); border: 1px solid rgba(255,255,255,.25); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font-size: 15px; line-height: 1; color: #fff; }
+.rbtn.sm { font-size: 10px; font-weight: 600; }
+.pill { padding: 5px 11px; border-radius: 999px; background: rgba(20,24,32,.45); border: 1px solid rgba(255,255,255,.25); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font-size: 10.5px; font-weight: 600; }
+.frame { position: absolute; z-index: 3; left: 30px; right: 30px; top: 110px; height: 212px; }
+.frame i { position: absolute; width: 22px; height: 22px; border: 2.5px solid rgba(255,255,255,.95); }
+.frame i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; border-radius: 8px 0 0 0; }
+.frame i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; border-radius: 0 8px 0 0; }
+.frame i:nth-child(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; border-radius: 0 0 0 8px; }
+.frame i:nth-child(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; border-radius: 0 0 8px 0; }
+.subject { position: absolute; z-index: 1; left: 0; right: 0; top: 140px; display: grid; place-items: center; }
+.found { position: absolute; z-index: 3; top: 300px; left: 50%; transform: translateX(-50%); display: inline-flex; gap: 5px; align-items: center; white-space: nowrap; padding: 5px 10px; border-radius: 999px; background: rgba(20,24,32,.6); border: 1px solid rgba(255,255,255,.3); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font-size: 10.5px; font-weight: 600; }
+.found svg { color: #6EE7B7; }
+.hint { position: absolute; z-index: 3; top: 336px; left: 0; right: 0; text-align: center; font-size: 10px; font-weight: 500; color: #1d2633; }
+.strip { position: absolute; z-index: 3; left: 12px; right: 12px; bottom: 98px; display: flex; justify-content: space-between; padding: 6px; border-radius: 16px; background: rgba(20,24,32,.5); border: 1px solid rgba(255,255,255,.2); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.mini { position: relative; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: rgba(255,255,255,.12); }
+.mini.q { box-shadow: inset 0 0 0 1.5px var(--amber); }
+.mini i { position: absolute; top: -4px; right: -4px; width: 13px; height: 13px; border-radius: 50%; background: var(--amber); color: #1f1400; font-size: 9px; font-style: normal; font-weight: 700; display: grid; place-items: center; }
+.cambar { position: absolute; z-index: 3; left: 16px; right: 16px; bottom: 26px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.cambar .photos { justify-self: start; width: 36px; height: 36px; }
+.cambar .btn-white { justify-self: end; }
+.shutter { width: 58px; height: 58px; border-radius: 50%; border: 3px solid rgba(255,255,255,.92); display: grid; place-items: center; }
+.shutter::after { content: ""; width: 46px; height: 46px; border-radius: 50%; background: rgba(255,255,255,.94); }
+
+/* review */
+.sec { display: flex; align-items: center; gap: 6px; font-size: 9px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: rgba(255,255,255,.82); margin-top: 2px; }
+.sec .amber { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.card { display: flex; align-items: center; gap: 6px; padding: 8px; border-radius: 14px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); }
+.card.warn { border-color: rgba(251,191,36,.6); background: rgba(251,191,36,.08); }
+.card b { font-size: 10px; font-weight: 600; display: block; line-height: 1.25; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.cell { display: grid; grid-template-rows: 42px auto; align-items: center; justify-items: center; gap: 2px; padding: 6px 3px; border-radius: 14px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); font-size: 8.5px; color: rgba(255,255,255,.82); text-align: center; }
+
+/* lock screen */
+.lockdate { position: absolute; z-index: 2; top: 58px; left: 0; right: 0; text-align: center; font-size: 12.5px; font-weight: 500; color: rgba(255,255,255,.9); }
+.locktime { position: absolute; z-index: 2; top: 72px; left: 0; right: 0; text-align: center; font-size: 76px; font-weight: 300; letter-spacing: -.02em; line-height: 1; color: rgba(255,255,255,.95); }
+.notif { position: absolute; z-index: 2; left: 10px; right: 10px; top: 300px; display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 20px; background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.2); -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); font-size: 10.5px; line-height: 1.38; }
+.notif p { margin: 0; color: rgba(255,255,255,.92); }
+.nhead { display: flex; align-items: center; gap: 6px; font-size: 10px; }
+.nhead .m { margin-left: auto; }
+.appicon { position: relative; width: 20px; height: 20px; border-radius: 6px; background: linear-gradient(160deg, #4feec3, #87DE5A 50%, #56b107); }
+.appicon::after { content: ""; position: absolute; inset: 5px; border-radius: 50%; border: 2.4px solid #fff; }
+.lockbtns { position: absolute; z-index: 2; left: 34px; right: 34px; bottom: 34px; display: flex; justify-content: space-between; }
+.lockbtns .rbtn { width: 38px; height: 38px; background: rgba(20,20,30,.35); }
+
+/* home */
+.homehead { display: flex; flex-direction: column; align-items: center; margin-top: 4px; text-align: center; }
+.city { font-size: 13px; font-weight: 500; }
+.temp { font-size: 54px; font-weight: 200; line-height: 1; letter-spacing: -.02em; margin-left: 10px; }
+.cond { font-size: 10.5px; color: rgba(255,255,255,.88); }
+.hours { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 8px 4px; text-align: center; }
+.hours div { display: flex; flex-direction: column; gap: 1px; font-size: 9px; }
+.hours span { color: rgba(255,255,255,.72); }
+.hours b { font-weight: 500; font-size: 11px; }
+.hours i { font-style: normal; color: #A5CDFF; font-size: 8.5px; min-height: 11px; }
+.gap { display: flex; flex-direction: column; gap: 6px; background: rgba(125,180,255,.13); }
+.mini-outfit { display: flex; flex-direction: column; gap: 4px; }
+
+/* closet progress */
+.prog { display: flex; flex-direction: column; gap: 8px; }
+.bigline { display: flex; align-items: baseline; gap: 8px; }
+.big { font-size: 38px; font-weight: 300; line-height: 1; }
+.meter { position: relative; height: 8px; border-radius: 4px; background: rgba(255,255,255,.14); }
+.meter .fill { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: linear-gradient(90deg, #4feec3, #87DE5A); }
+.meter i { position: absolute; top: -2px; width: 2px; height: 12px; margin-left: -1px; background: #16213b; }
+.ticks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); font-size: 9px; color: rgba(255,255,255,.62); margin-top: -4px; }
+.ticks span { text-align: right; }
+.miles { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 10px; }
+.miles li { display: flex; align-items: center; gap: 6px; color: rgba(255,255,255,.62); }
+.miles li b { width: 14px; height: 14px; flex: none; border-radius: 50%; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.3); }
+.miles li.done { color: rgba(255,255,255,.9); }
+.miles li.done b { background: #34D399; border-color: #34D399; color: #062b1f; }
+.miles li.next { color: #fff; font-weight: 500; }
+.miles li.next b { border: 2px solid #87DE5A; }
+.nextbest { display: flex; align-items: center; gap: 8px; }
+.nextbest > div { flex: 1; min-width: 0; }
+.nextbest b { font-size: 11px; font-weight: 600; }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.tile { height: 62px; border-radius: 14px; display: grid; place-items: center; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); }
+
+/* wear-to-add */
+.wear { display: flex; flex-direction: column; gap: 7px; background: rgba(6,40,80,.3); }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.two > div { padding-inline: 6px; }
+.logged { display: flex; align-items: center; gap: 8px; background: rgba(6,40,80,.3); }
+.logged > div { flex: 1; min-width: 0; }
+.logged b { font-size: 11px; font-weight: 600; }
+.okdot { width: 18px; height: 18px; flex: none; border-radius: 50%; display: grid; place-items: center; background: #34D399; color: #062b1f; }
+
+@media (max-width: 960px) {
+  .board { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .notes { max-width: none; }
+}
+@media (max-width: 760px) {
+  .finds, .evid { grid-template-columns: minmax(0, 1fr); }
+  .rank { grid-template-columns: minmax(0, 1fr); }
+  .skip li { grid-template-columns: minmax(0, 1fr); }
+  .fig { padding: 16px; }
+}
+@media (max-width: 520px) {
+  .board { padding: 16px 10px; border-radius: 22px; }
+  .results { grid-template-columns: minmax(0, 1.2fr) repeat(3, minmax(0, 1fr)); }
+  .results .rl { font-size: .84rem; }
+  .plan > li { grid-template-columns: 30px minmax(0, 1fr); padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+
+.answer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 960px; }
+.answer > div { padding: 20px 22px; border-radius: 20px; background: var(--panel); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.answer h3 { font-size: 1.25rem; }
+.answer p { color: var(--ink-2); }
+.answer .tagline { font-size: .74rem; letter-spacing: .13em; text-transform: uppercase; font-weight: 600; }
+.answer .chg .tagline { color: var(--amber); }
+.answer .add .tagline { color: var(--mint); }
+.tbl-i td:nth-child(3), .tbl-i td:nth-child(2) { min-width: 220px; }
+.st { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: .75rem; font-weight: 600; white-space: nowrap; }
+.st.same { background: rgba(148,163,184,.16); color: #CBD5E1; }
+.st.chg { background: rgba(251,191,36,.14); color: #FCD34D; }
+.st.risk { background: rgba(239,68,68,.14); color: #FCA5A5; }
+.st.new { background: rgba(79,238,195,.12); color: #6EE7B7; }
+.lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 36px; }
+.lists ul { padding-left: 18px; display: grid; gap: 8px; color: var(--ink-2); }
+.lists h3 { font-family: var(--body); font-weight: 600; font-size: 1.05rem; margin-bottom: 6px; }
+.isnew { outline: 1.5px dashed #7DD3FC; outline-offset: 3px; border-radius: 10px; }
+.ocard { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
+.ohead { display: flex; justify-content: space-between; align-items: center; font-size: 10px; }
+.badge { padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2); font-weight: 500; }
+.score { font-weight: 600; font-size: 12px; }
+.pieces { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.pc { display: grid; grid-template-rows: 54px auto; justify-items: center; align-items: center; gap: 3px; padding: 6px 2px; border-radius: 14px; background: rgba(255,255,255,.08); font-size: 8.5px; color: rgba(255,255,255,.85); text-align: center; }
+.underlink { text-align: center; font-size: 10.5px; font-weight: 500; color: rgba(255,255,255,.85); padding: 3px 0; display: flex; justify-content: center; gap: 5px; align-items: center; }
+.slotrow { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 14px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); }
+.slotrow .lab { font-size: 8.5px; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.6); width: 44px; flex: none; }
+.slotrow .nm { flex: 1; min-width: 0; font-size: 10.5px; font-weight: 500; }
+.slotrow .nm em { display: block; font-style: normal; font-size: 9px; color: #6EE7B7; font-weight: 500; }
+.snaprow { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 9px; border-radius: 14px; border: 1.5px dashed rgba(255,255,255,.35); font-size: 10.5px; font-weight: 500; }
+.stats { display: flex; gap: 18px; }
+.stats b { display: block; font-size: 16px; font-weight: 500; }
+.stats span { font-size: 9px; color: rgba(255,255,255,.65); }
+.share { display: flex; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.14); }
+.share .thumbx { width: 22px; height: 38px; border-radius: 4px; background: linear-gradient(180deg, #1E3A5F, #38BDF8); }
+.share div { flex: 1; } .share b { font-size: 10.5px; font-weight: 600; display: block; } .share span { font-size: 9px; color: rgba(255,255,255,.65); }
+.addnote { display: flex; align-items: center; gap: 6px; font-size: 9.5px; color: rgba(255,255,255,.85); }
+.addnote .okdot { width: 15px; height: 15px; }
+@media (max-width: 760px) { .answer, .lists { grid-template-columns: minmax(0, 1fr); } }
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<linearGradient id="gw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBFBF8"/><stop offset="1" stop-color="#D8D5CB"/></linearGradient>
+<linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5A7CA8"/><stop offset="1" stop-color="#2D4870"/></linearGradient>
+<linearGradient id="gk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A4B52"/><stop offset="1" stop-color="#1F2024"/></linearGradient>
+<linearGradient id="go" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#83935B"/><stop offset="1" stop-color="#55623A"/></linearGradient>
+<linearGradient id="gt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BC8752"/><stop offset="1" stop-color="#7C532E"/></linearGradient>
+<linearGradient id="gc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CDA36F"/><stop offset="1" stop-color="#946C3D"/></linearGradient>
+<linearGradient id="gy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7CB57"/><stop offset="1" stop-color="#D99C1C"/></linearGradient>
+<linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B4BAC3"/><stop offset="1" stop-color="#7A818B"/></linearGradient>
+<linearGradient id="gcr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EFE7D5"/><stop offset="1" stop-color="#C6BAA0"/></linearGradient>
+<linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B5544A"/><stop offset="1" stop-color="#782C25"/></linearGradient>
+<linearGradient id="gn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3E5580"/><stop offset="1" stop-color="#1D2B47"/></linearGradient>
+<linearGradient id="gs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9BCA5"/><stop offset="1" stop-color="#70846C"/></linearGradient>
+<linearGradient id="gsn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DEDEDA"/></linearGradient>
+<symbol id="tee" viewBox="2 3 20 18"><path d="M9 4 L4.5 6.5 L3 10 L6 11.5 L6.5 10.5 V20 H17.5 V10.5 L18 11.5 L21 10 L19.5 6.5 L15 4 C14 5.8 10 5.8 9 4 Z"/><path d="M9 4 C10 5.8 14 5.8 15 4" fill="none" stroke="currentColor" stroke-width=".45"/></symbol>
+<symbol id="shirt" viewBox="2.5 3 20 18"><path d="M9 4 L5 6.2 L3.5 13 L6 13.5 V20 H18 V13.5 L20.5 13 L19 6.2 L15 4 L12 7.5 Z"/><path d="M12 7.5 V20 M9 4 L12 7.5 L15 4" fill="none" stroke="currentColor" stroke-width=".45"/></symbol>
+<symbol id="jacket" viewBox="2.5 3 20 18"><path d="M9 4 L4.5 6.5 L3.5 13 L6 13.5 V20 H18 V13.5 L20.5 13 L19.5 6.5 L15 4 L12 9 Z"/><path d="M12 9 V20 M6.5 15.5 H9 M15 15.5 H17.5 M9 4 L12 9 L15 4" fill="none" stroke="currentColor" stroke-width=".45"/></symbol>
+<symbol id="rain" viewBox="2.5 4.5 20 16.5"><path d="M8.5 5.5 L4.5 7.5 L3.5 13.5 L6 14 V20 H18 V14 L20.5 13.5 L19.5 7.5 L15.5 5.5 C14.5 9 9.5 9 8.5 5.5 Z"/><path d="M12 9 V20 M8.5 5.5 C9.5 9 14.5 9 15.5 5.5" fill="none" stroke="currentColor" stroke-width=".45"/></symbol>
+<symbol id="sweater" viewBox="2 3.5 20 17"><path d="M9 4.5 L4.5 6.5 L3 12 L5.8 13 V19.5 H18.2 V13 L21 12 L19.5 6.5 L15 4.5 C14 6.6 10 6.6 9 4.5 Z"/><path d="M5.8 17.5 H18.2 M9 4.5 C10 6.6 14 6.6 15 4.5" fill="none" stroke="currentColor" stroke-width=".45"/></symbol>
+<symbol id="hoodie" viewBox="2 4.5 20 16.5"><path d="M8.5 5.5 L4.5 7.5 L3 12.5 L6 13.5 V20 H18 V13.5 L21 12.5 L19.5 7.5 L15.5 5.5 C14.5 9 9.5 9 8.5 5.5 Z"/><path d="M8.5 15.5 H15.5 M10.5 8.5 V11 M13.5 8.5 V11 M8.5 5.5 C9.5 9 14.5 9 15.5 5.5" fill="none" stroke="currentColor" stroke-width=".45"/></symbol>
+<symbol id="jeans" viewBox="3 3 18 19"><path d="M6 4 H18 L17 21 H13.6 L12 11 L10.4 21 H7 Z"/><path d="M6 7 H18 M8 9 L9.5 10.5 M16 9 L14.5 10.5" fill="none" stroke="currentColor" stroke-width=".45"/></symbol>
+<symbol id="trousers" viewBox="3 3 18 19"><path d="M6.5 4 H17.5 L16.8 21 H13.4 L12 10.5 L10.6 21 H7.2 Z"/><path d="M6.6 6.8 H17.4" fill="none" stroke="currentColor" stroke-width=".45"/></symbol>
+<symbol id="sneaker" viewBox="2 9 20 10"><path d="M3 17.5 V12.8 C3 12.2 3.5 11.8 4.3 11.8 H6.8 L9.8 14.2 H14.6 C18.2 14.2 21 15.2 21 17 V17.5 Z"/><path d="M3 15.8 H21 M6.8 11.8 L8.4 13.6 M8.6 12.4 L10.2 14.2" fill="none" stroke="currentColor" stroke-width=".45"/></symbol>
+<symbol id="boot" viewBox="5 3 16 17.5"><path d="M6.5 4 H10.5 V13 C10.5 14.8 12.8 15.4 15.8 16 C18.4 16.5 20 16.9 20 18.4 V19.5 H6.5 Z"/><path d="M6.5 8 H10.5 M6.5 17 H20" fill="none" stroke="currentColor" stroke-width=".45"/></symbol>
+<symbol id="coat" viewBox="3 2.5 18 19.5"><path d="M9 3.5 L5 6 L4 21 H20 L19 6 L15 3.5 L12 8.5 Z"/><path d="M12 8.5 V21 M6.5 13 H17.5" fill="none" stroke="currentColor" stroke-width=".45"/></symbol>
+</defs></svg>
+<header class="hero"><div class="wrap">
+<p class="eyebrow">Ojo · closet photos · follow-up to the playbook</p>
+<h1>Does the morning card change anything?</h1>
+<p class="lede col">Yes, as it was drawn in the playbook. It repeats "Wore this today" in a second card, and its "Something else" button collides with a link Home already has. Built the way shown here, it becomes an addition to the outfit card you already have, and nothing that works today stops working.</p>
+<div class="answer">
+ <div class="chg"><span class="tagline">As drawn</span><h3>Changes current behavior</h3><p>A second outfit card, a second logging button, and a "something else" that means something new.</p></div>
+ <div class="add"><span class="tagline">As recommended</span><h3>Adds to what exists</h3><p>One new link on the existing card, one new picker sheet, and the same Logged for today panel at the end.</p></div>
+</div>
+</div></header>
+
+<section><div class="wrap">
+<div class="sechead"><p class="eyebrow">How it works today</p><h2>What one tap on "Wore this today" feeds</h2>
+<p class="col" style="color:var(--ink-2)">Read from <code>OutfitSuggestion.tsx</code>, <code>outfitHistory.ts</code> and <code>widget/wornToday.ts</code> on main. Logging is the most connected action on Home, which is why a second way to do it needs care.</p></div>
+<figure class="fig"><div class="scroll-x"><svg class="diagram" viewBox="0 0 1000 330" role="img" aria-label="Today, Wore this today writes one wear-history entry that feeds the Wear Calendar, Insights, Style DNA, the Weekly Recap and the outfit ranker, and saves the outfit for the widget. The addition reaches the same history and panel through a picker, and also adds any new piece to the closet.">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#8C98B2" stroke="none"/></marker>
+<marker id="ahs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#7DD3FC" stroke="none"/></marker></defs>
+<text x="0" y="18" class="d-h">Today</text>
+<g class="d-row">
+<rect x="0" y="34" width="150" height="46" rx="10" class="bx"/><text x="75" y="54" text-anchor="middle">Outfit card</text><text x="75" y="70" text-anchor="middle" class="d-s">Ojo's pick, swipe, swap</text>
+<rect x="200" y="34" width="160" height="46" rx="10" class="bx"/><text x="280" y="54" text-anchor="middle">Wore this today</text><text x="280" y="70" text-anchor="middle" class="d-s">shows Logged for today</text>
+<rect x="410" y="34" width="170" height="46" rx="10" class="bx"/><text x="495" y="54" text-anchor="middle">Wear history</text><text x="495" y="70" text-anchor="middle" class="d-s">pieces, weather, score, skipped</text>
+<rect x="630" y="34" width="370" height="46" rx="10" class="bx"/><text x="815" y="54" text-anchor="middle">Wear Calendar · Insights · Style DNA</text><text x="815" y="70" text-anchor="middle" class="d-s">Weekly Recap · outfit ranker learns from it</text>
+<rect x="410" y="96" width="170" height="46" rx="10" class="bx"/><text x="495" y="116" text-anchor="middle">Saved for today</text><text x="495" y="132" text-anchor="middle" class="d-s">needs a full outfit</text>
+<rect x="630" y="96" width="370" height="46" rx="10" class="bx"/><text x="815" y="116" text-anchor="middle">Widget and Home after a relaunch</text><text x="815" y="132" text-anchor="middle" class="d-s">show what you wore, not the suggestion</text>
+<line x1="150" y1="57" x2="198" y2="57" marker-end="url(#ah)"/><line x1="360" y1="57" x2="408" y2="57" marker-end="url(#ah)"/><line x1="580" y1="57" x2="628" y2="57" marker-end="url(#ah)"/>
+<path d="M360 70 C385 70 385 119 408 119" marker-end="url(#ah)"/><line x1="580" y1="119" x2="628" y2="119" marker-end="url(#ah)"/>
+</g>
+<text x="0" y="190" class="d-h new">With the addition</text>
+<g class="d-row new">
+<rect x="0" y="206" width="150" height="46" rx="10" class="bx"/><text x="75" y="226" text-anchor="middle">Outfit card</text><text x="75" y="242" text-anchor="middle" class="d-s">unchanged</text>
+<rect x="200" y="206" width="160" height="46" rx="10" class="bx"/><text x="280" y="226" text-anchor="middle">Wore something else</text><text x="280" y="242" text-anchor="middle" class="d-s">opens a picker</text>
+<rect x="410" y="206" width="170" height="46" rx="10" class="bx"/><text x="495" y="226" text-anchor="middle">Pick or snap pieces</text><text x="495" y="242" text-anchor="middle" class="d-s">Ojo's pick prefilled</text>
+<rect x="630" y="206" width="370" height="46" rx="10" class="bx"/><text x="815" y="226" text-anchor="middle">Same history, same Logged for today panel</text><text x="815" y="242" text-anchor="middle" class="d-s">no score, since Ojo didn't suggest it</text>
+<rect x="630" y="268" width="175" height="46" rx="10" class="bx"/><text x="717" y="288" text-anchor="middle">Closet</text><text x="717" y="304" text-anchor="middle" class="d-s">gets any snapped piece</text>
+<rect x="825" y="268" width="175" height="46" rx="10" class="bx"/><text x="912" y="288" text-anchor="middle">Saved for today</text><text x="912" y="304" text-anchor="middle" class="d-s">outfit built from picks</text>
+<line x1="150" y1="229" x2="198" y2="229" marker-end="url(#ahs)"/><line x1="360" y1="229" x2="408" y2="229" marker-end="url(#ahs)"/><line x1="580" y1="229" x2="628" y2="229" marker-end="url(#ahs)"/>
+<path d="M580 240 C605 240 605 291 628 291" marker-end="url(#ahs)"/><path d="M580 246 C700 330 790 330 823 300" marker-end="url(#ahs)"/>
+</g>
+</svg></div><figcaption>The top row is today. The bottom row is the addition: it reaches the same history and the same panel, and adds two things, a new piece in the closet and an outfit built from the picks for the widget.</figcaption></figure>
+</div></section>
+
+<section><div class="wrap">
+<div class="sechead"><p class="eyebrow">Impact</p><h2>What the drawn card would change</h2></div>
+<div class="tbl-wrap"><table class="tbl tbl-i"><thead><tr><th scope="col">Area</th><th scope="col">Today</th><th scope="col">Morning card as drawn</th><th scope="col">Effect</th><th scope="col">What it means</th></tr></thead><tbody><tr><th scope="row">Home layout</th><td>One outfit card with "Wore this today".</td><td>A second card on Home showing Ojo's pick again.</td><td><span class="st chg">Changes</span></td><td>Two outfits on Home that can disagree after a swipe or swap. Fix: no separate card; put the link on the existing card.</td></tr><tr><th scope="row">Logging today's outfit</th><td>"Wore this today" writes one history entry.</td><td>"Wearing this" is a second button that writes the same entry.</td><td><span class="st risk">Double log</span></td><td>Tapping both logs the day twice, and Insights, Style DNA and the Recap count both. Fix: one shared log action.</td></tr><tr><th scope="row">"Wore something else?" link</th><td>Already exists under Logged for today. It reopens the suggestions; the first log stays in history.</td><td>A "Something else" button with a different meaning: snap new pieces.</td><td><span class="st chg">Changes</span></td><td>Same words, two meanings. Fix: give the existing link the new behavior, keep "Pick one of Ojo's outfits instead" inside the picker, and replace the day's entry instead of adding one.</td></tr><tr><th scope="row">Outfit ranker data</th><td>Entries carry a score, the rank and the outfits you skipped.</td><td>Logs an outfit Ojo never suggested.</td><td><span class="st new">Adds</span></td><td>A new kind of entry with no score. The server already accepts it (score is optional), and the skipped suggestions still teach the ranker.</td></tr><tr><th scope="row">Widget and relaunch</th><td>Show the logged outfit, which must be a full Ojo outfit.</td><td>A hand-picked outfit has no Ojo outfit behind it.</td><td><span class="st risk">Would revert</span></td><td>Without a change the widget falls back to Ojo's pick. Fix: build an outfit from the picked pieces before saving it for the day.</td></tr><tr><th scope="row">Closet cap and camera</th><td>The camera checks the 40-piece cap and shows the one-button permission screen.</td><td>Snapping from Home is a new way in.</td><td><span class="st same">Reuse</span></td><td>Use the same camera route, so the cap check and the permission screen App Review approved still come first.</td></tr><tr><th scope="row">Empty closet</th><td>Generic weather advice, no "Wore this today".</td><td>Invites a snap of what you're wearing.</td><td><span class="st new">Adds</span></td><td>Fine, because the pieces are real. It must not log a generic outfit, per the August 26 decision.</td></tr><tr><th scope="row">Morning Brief, Siri, Trip Mode, TripFit</th><td>Work as today.</td><td>Untouched.</td><td><span class="st same">No change</span></td><td>Nothing here reads the new picker.</td></tr></tbody></table></div>
+<p class="fine col">One thing already true today: after "Wore something else?", the first log stays in the wear history, so logging a different outfit afterwards leaves two entries for the day. The recommended version replaces the day's entry, which fixes that.</p>
+</div></section>
+
+<section><div class="wrap">
+<div class="sechead"><p class="eyebrow">Recommended</p><h2>Add it to the card you already have</h2>
+<p class="col fine">Same tokens as the playbook mockups. Dashed outlines mark what's new; everything else is on Home today.</p></div>
+<div class="board"><div class="phones"><figure class="ph"><div class="phone"><div class="screen sky-morning"><div class="island"></div><div class="sbar"><span>9:41</span><span class="ico"><svg width="16" height="10" viewBox="0 0 16 10"><rect x="0" y="6" width="3" height="4" rx=".8" fill="currentColor"/><rect x="4.3" y="4" width="3" height="6" rx=".8" fill="currentColor"/><rect x="8.6" y="2" width="3" height="8" rx=".8" fill="currentColor"/><rect x="12.9" y="0" width="3" height="10" rx=".8" fill="currentColor"/></svg><svg width="14" height="10" viewBox="0 0 14 10"><path d="M7 9.4 L9.3 6.9 A3.3 3.3 0 0 0 4.7 6.9 Z" fill="currentColor"/><path d="M2.7 4.7 A6.1 6.1 0 0 1 11.3 4.7" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M.8 2.5 A8.8 8.8 0 0 1 13.2 2.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><svg width="24" height="11" viewBox="0 0 24 11"><rect x=".5" y=".5" width="20" height="10" rx="3" fill="none" stroke="currentColor" stroke-opacity=".5"/><rect x="2" y="2" width="14" height="7" rx="1.6" fill="currentColor"/><rect x="21.5" y="3.6" width="1.6" height="3.8" rx=".8" fill="currentColor" fill-opacity=".5"/></svg></span></div>
+<div class="body"><div class="homehead"><span class="city">Brooklyn</span><span class="temp">52°</span><span class="cond">Sunny · 61° by 2 pm</span></div>
+  <div class="glass ocard"><div class="ohead"><span class="badge">My Closet</span><span class="score">84</span></div>
+  <div class="pieces"><div class="pc"><svg class="cut" width="44" height="44" aria-hidden="true"><use href="#tee" fill="url(#gw)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg><span>White tee</span></div><div class="pc"><svg class="cut" width="44" height="44" aria-hidden="true"><use href="#jeans" fill="url(#gd)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg><span>Blue jeans</span></div><div class="pc"><svg class="cut" width="44" height="26" aria-hidden="true"><use href="#sneaker" fill="url(#gsn)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg><span>White sneakers</span></div></div>
+  <div class="btn-white">Wore this today</div>
+  <div class="underlink isnew"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3.2"/><path d="M8.6 7 L10 4.6 H14 L15.4 7"/><circle cx="12" cy="13.4" r="3.4"/></svg><span>Wore something else</span></div></div>
+</div><div class="tabbar"><div class="tab on"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.5 L12 3.8 L20.5 10.5 V20 H14.5 V14.2 H9.5 V20 H3.5 Z"/></svg><span>Home</span></div><div class="tab"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.2 5.6 a1.9 1.9 0 1 1 1.8 2.3 V9.2 L3.4 15.4 C2.8 15.9 3.1 16.9 3.9 16.9 H20.1 C20.9 16.9 21.2 15.9 20.6 15.4 L12 9.2"/></svg><span>Closet</span></div><div class="tab"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3.2"/><path d="M8.6 7 L10 4.6 H14 L15.4 7"/><circle cx="12" cy="13.4" r="3.4"/></svg><span>Add</span></div><div class="tab"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3.5 H13 L13.8 9.6 L20.5 12.8 V14.6 L13.8 13 L13.3 17.6 L15.4 19.2 V20.6 L12 19.8 L8.6 20.6 V19.2 L10.7 17.6 L10.2 13 L3.5 14.6 V12.8 L10.2 9.6 Z"/></svg><span>TripFit</span></div><div class="tab"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 19.5 V12 M12 19.5 V5 M18.5 19.5 V9" stroke-width="2.8"/></svg><span>Insights</span></div></div><div class="homebar"></div></div></div><figcaption>Home today, plus one link (dashed outline = new)</figcaption></figure><figure class="ph"><div class="phone"><div class="screen navy"><div class="island"></div><div class="sbar"><span>9:41</span><span class="ico"><svg width="16" height="10" viewBox="0 0 16 10"><rect x="0" y="6" width="3" height="4" rx=".8" fill="currentColor"/><rect x="4.3" y="4" width="3" height="6" rx=".8" fill="currentColor"/><rect x="8.6" y="2" width="3" height="8" rx=".8" fill="currentColor"/><rect x="12.9" y="0" width="3" height="10" rx=".8" fill="currentColor"/></svg><svg width="14" height="10" viewBox="0 0 14 10"><path d="M7 9.4 L9.3 6.9 A3.3 3.3 0 0 0 4.7 6.9 Z" fill="currentColor"/><path d="M2.7 4.7 A6.1 6.1 0 0 1 11.3 4.7" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M.8 2.5 A8.8 8.8 0 0 1 13.2 2.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><svg width="24" height="11" viewBox="0 0 24 11"><rect x=".5" y=".5" width="20" height="10" rx="3" fill="none" stroke="currentColor" stroke-opacity=".5"/><rect x="2" y="2" width="14" height="7" rx="1.6" fill="currentColor"/><rect x="21.5" y="3.6" width="1.6" height="3.8" rx=".8" fill="currentColor" fill-opacity=".5"/></svg></span></div>
+<div class="body">
+  <div class="sheethead"><span class="xbtn">×</span><span class="h-s xs">What did you wear?</span><span></span></div>
+  <p class="m sm c">Ojo's pick is filled in. Tap a piece to change it.</p>
+  <div class="slotrow"><span class="lab">Top</span><svg class="cut" width="30" height="30" aria-hidden="true"><use href="#tee" fill="url(#gw)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg><span class="nm">White tee</span><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6 L15 12 L9 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <div class="slotrow"><span class="lab">Bottom</span><svg class="cut" width="30" height="30" aria-hidden="true"><use href="#jeans" fill="url(#gd)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg><span class="nm">Blue jeans</span><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6 L15 12 L9 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <div class="slotrow"><span class="lab">Shoes</span><svg class="cut" width="34" height="20" aria-hidden="true"><use href="#sneaker" fill="url(#gsn)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg><span class="nm">White sneakers</span><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6 L15 12 L9 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <div class="slotrow"><span class="lab">Layer</span><svg class="cut" width="30" height="30" aria-hidden="true"><use href="#shirt" fill="url(#gn)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg><span class="nm">Navy overshirt<em>New · added to your closet</em></span><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6 L15 12 L9 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <div class="snaprow"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3.2"/><path d="M8.6 7 L10 4.6 H14 L15.4 7"/><circle cx="12" cy="13.4" r="3.4"/></svg><span>Snap a piece Ojo hasn't seen</span></div>
+  <div class="link c">Pick one of Ojo's outfits instead</div>
+  <div class="grow"></div>
+  <p class="m sm c">15 of 40 free pieces</p>
+  <div class="btn-white">Log this outfit</div>
+</div><div class="homebar"></div></div></div><figcaption>New sheet: Ojo's pick prefilled, swap or snap pieces</figcaption></figure><figure class="ph"><div class="phone"><div class="screen sky-morning"><div class="island"></div><div class="sbar"><span>9:41</span><span class="ico"><svg width="16" height="10" viewBox="0 0 16 10"><rect x="0" y="6" width="3" height="4" rx=".8" fill="currentColor"/><rect x="4.3" y="4" width="3" height="6" rx=".8" fill="currentColor"/><rect x="8.6" y="2" width="3" height="8" rx=".8" fill="currentColor"/><rect x="12.9" y="0" width="3" height="10" rx=".8" fill="currentColor"/></svg><svg width="14" height="10" viewBox="0 0 14 10"><path d="M7 9.4 L9.3 6.9 A3.3 3.3 0 0 0 4.7 6.9 Z" fill="currentColor"/><path d="M2.7 4.7 A6.1 6.1 0 0 1 11.3 4.7" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M.8 2.5 A8.8 8.8 0 0 1 13.2 2.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><svg width="24" height="11" viewBox="0 0 24 11"><rect x=".5" y=".5" width="20" height="10" rx="3" fill="none" stroke="currentColor" stroke-opacity=".5"/><rect x="2" y="2" width="14" height="7" rx="1.6" fill="currentColor"/><rect x="21.5" y="3.6" width="1.6" height="3.8" rx=".8" fill="currentColor" fill-opacity=".5"/></svg></span></div>
+<div class="body"><div class="homehead"><span class="city">Brooklyn</span><span class="temp">52°</span><span class="cond">Sunny · 61° by 2 pm</span></div>
+  <div class="glass ocard"><div class="h-s xs">Logged for today</div>
+  <div class="pieces"><div class="pc"><svg class="cut" width="44" height="44" aria-hidden="true"><use href="#tee" fill="url(#gw)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg><span>White tee</span></div><div class="pc"><svg class="cut" width="44" height="44" aria-hidden="true"><use href="#jeans" fill="url(#gd)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg><span>Blue jeans</span></div><div class="pc"><svg class="cut" width="44" height="44" aria-hidden="true"><use href="#shirt" fill="url(#gn)" stroke="rgba(0,0,0,.14)" stroke-width=".25" color="rgba(0,0,0,.22)"/></svg><span>Navy overshirt</span></div></div>
+  <div class="stats"><div><b>23</b><span>outfits logged</span></div></div>
+  <div class="addnote isnew"><span class="okdot"><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 L10 17 L19 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Navy overshirt added to your closet</div>
+  <div class="share"><span class="thumbx"></span><div><b>Your fit card is ready</b><span>Story-sized, with today's weather</span></div></div>
+  <div class="underlink">Wore something else?</div></div>
+</div><div class="tabbar"><div class="tab on"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.5 L12 3.8 L20.5 10.5 V20 H14.5 V14.2 H9.5 V20 H3.5 Z"/></svg><span>Home</span></div><div class="tab"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.2 5.6 a1.9 1.9 0 1 1 1.8 2.3 V9.2 L3.4 15.4 C2.8 15.9 3.1 16.9 3.9 16.9 H20.1 C20.9 16.9 21.2 15.9 20.6 15.4 L12 9.2"/></svg><span>Closet</span></div><div class="tab"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3.2"/><path d="M8.6 7 L10 4.6 H14 L15.4 7"/><circle cx="12" cy="13.4" r="3.4"/></svg><span>Add</span></div><div class="tab"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3.5 H13 L13.8 9.6 L20.5 12.8 V14.6 L13.8 13 L13.3 17.6 L15.4 19.2 V20.6 L12 19.8 L8.6 20.6 V19.2 L10.7 17.6 L10.2 13 L3.5 14.6 V12.8 L10.2 9.6 Z"/></svg><span>TripFit</span></div><div class="tab"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 19.5 V12 M12 19.5 V5 M18.5 19.5 V9" stroke-width="2.8"/></svg><span>Insights</span></div></div><div class="homebar"></div></div></div><figcaption>The same "Logged for today" panel. No score, since Ojo didn't pick it</figcaption></figure></div></div>
+<div class="lists">
+ <div><h3>Stays exactly as it is</h3><ul>
+  <li>"Wore this today", its haptic, the share row and the fit card</li>
+  <li>Swiping between outfits and long-press swaps</li>
+  <li>Wear Calendar, Insights, Style DNA and Weekly Recap, which read the same history</li>
+  <li>The widget's "show what I wore" behavior and the relaunch restore</li>
+  <li>Morning Brief, Siri, Trip Mode and TripFit</li>
+  <li>The camera's cap check and its one-button permission screen</li></ul></div>
+ <div><h3>What has to change</h3><ul>
+  <li>A "Wore something else" link under the button, and the existing "Wore something else?" link opening the same picker</li>
+  <li>A new picker sheet, with Ojo's pick filled in and a way back to Ojo's outfits</li>
+  <li>Snapping from the picker goes through the existing camera route, then drops the new piece into the slot</li>
+  <li>Logging a different outfit replaces the day's entry instead of adding a second one</li>
+  <li>The widget gets an outfit built from the picked pieces, so it doesn't fall back to Ojo's pick</li>
+  <li>The panel hides "outfit score" for these logs, which it already does when the score is 0</li></ul></div>
+</div>
+<p class="fine col">Model impact: the playbook's wear-to-add estimate already assumed the prompt reaches people only when they open Home, so putting it on the existing card doesn't change that estimate. All of this is JS, so it can ship over the air.</p>
+</div></section>
+<footer><div class="wrap">Follow-up to the Closet Photo Playbook. Checked against main on November 29, 2026. Nothing here is built.</div></footer>
