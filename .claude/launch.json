@@ -2,10 +2,150 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "landing-site",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/deleamon/Desktop/OjoLandingSite && export PATH=$HOME/.nvm/versions/node/v22.23.4/bin:$PATH && npx next dev -p 3005"
+      ],
+      "port": 3005
+    },
+    {
       "name": "icon-preview",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "7722", "--directory", "/tmp"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "7722",
+        "--directory",
+        "/tmp"
+      ],
       "port": 7722
+    },
+    {
+      "name": "ojo-api",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "server",
+        "run",
+        "dev"
+      ],
+      "port": 4000
+    },
+    {
+      "name": "ojo-metro",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "expo",
+        "start",
+        "--dev-client",
+        "--port",
+        "8082"
+      ],
+      "port": 8082
+    },
+    {
+      "name": "ojo-metro-node22",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/deleamon/Desktop/Ojo && export PATH=$HOME/.nvm/versions/node/v22.23.4/bin:$PATH && npx expo start --dev-client --port 8082"
+      ],
+      "port": 8082
+    },
+    {
+      "name": "ojo-metro-video",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/deleamon/Desktop/Ojo && export PATH=$HOME/.nvm/versions/node/v22.23.4/bin:$PATH && EXPO_PUBLIC_DEV_FORCE_PRO=1 EXPO_PUBLIC_DEV_SCENE=hot npx expo start --dev-client --port 8082 --clear"
+      ],
+      "port": 8082,
+      "autoPort": false
+    },
+    {
+      "name": "ojo-ios27-metro",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/deleamon/Desktop/Ojo-ios27 && export PATH=$HOME/.nvm/versions/node/v22.23.4/bin:$PATH && npx expo start --dev-client --port 8083"
+      ],
+      "port": 8083
+    },
+    {
+      "name": "ojo-metro-weather",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/deleamon/Desktop/Ojo && export PATH=$HOME/.nvm/versions/node/v22.23.4/bin:$PATH && npx expo start --dev-client --port 8084 --clear"
+      ],
+      "port": 8084,
+      "autoPort": false
+    },
+    {
+      "name": "ojo-metro-launch-weather",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/deleamon/Desktop/Ojo && export PATH=$HOME/.nvm/versions/node/v22.23.4/bin:$PATH && EXPO_PUBLIC_DEV_CONDITION=\"${LAUNCH_WEATHER:-Thunderstorms}\" npx expo start --dev-client --port 8085 --clear"
+      ],
+      "port": 8085,
+      "autoPort": false
+    },
+    {
+      "name": "ojo-metro-localhost-api",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/deleamon/Desktop/Ojo && export PATH=$HOME/.nvm/versions/node/v22.23.4/bin:$PATH && EXPO_PUBLIC_API_URL=http://localhost:4000 npx expo start --dev-client --port 8082 --clear"
+      ],
+      "port": 8082,
+      "autoPort": false
+    },
+    {
+      "name": "ojo-metro-rain",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/deleamon/Desktop/Ojo && export PATH=$HOME/.nvm/versions/node/v22.23.4/bin:$PATH && EXPO_PUBLIC_API_URL=\"${API_URL:-http://localhost:4000}\" EXPO_PUBLIC_DEV_RAIN=\"${DEV_RAIN-starts}\" npx expo start --dev-client --port 8086 --clear"
+      ],
+      "port": 8086,
+      "autoPort": false
+    },
+    {
+      "name": "ojo-metro-evening",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/deleamon/Desktop/Ojo && export PATH=$HOME/.nvm/versions/node/v22.23.4/bin:$PATH && EXPO_PUBLIC_API_URL=\"${API_URL:-http://localhost:4000}\" EXPO_PUBLIC_DEV_EVENING=true npx expo start --dev-client --port 8087 --clear"
+      ],
+      "port": 8087,
+      "autoPort": false
+    },
+    {
+      "name": "ojo-metro-sim-localapi",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "EXPO_PUBLIC_API_URL=http://localhost:4000",
+        "npx",
+        "expo",
+        "start",
+        "--dev-client",
+        "--port",
+        "8083"
+      ],
+      "port": 8083
+    },
+    {
+      "name": "ojo-metro-ads",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/deleamon/Desktop/Ojo && export PATH=$HOME/.nvm/versions/node/v22.23.4/bin:$PATH && EXPO_PUBLIC_API_URL=http://localhost:4000 EXPO_PUBLIC_DEV_SCENE=swing EXPO_PUBLIC_DEV_IS_DAY=true EXPO_PUBLIC_DEV_SUN_DEG=10 EXPO_PUBLIC_DEV_SUN_RISING=true npx expo start --dev-client --port 8088 --clear"
+      ],
+      "port": 8088,
+      "autoPort": false
     }
   ]
 }

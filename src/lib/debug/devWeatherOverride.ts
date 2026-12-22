@@ -38,7 +38,7 @@ export function devTempF(actual: number): number {
 
 /**
  * DEV TOOL: a whole consistent weather scene, for recording marketing footage.
- * EXPO_PUBLIC_DEV_SCENE=rain | freezing | hot rewrites the fetched current,
+ * EXPO_PUBLIC_DEV_SCENE=rain | freezing | hot | swing rewrites the fetched current,
  * hourly and daily weather so every part of Home (icons, temperatures,
  * headline, outfit, backdrop, glass) agrees on one kind of day, rather than
  * only the backdrop changing. Read only under __DEV__.
@@ -49,15 +49,25 @@ type ScenePreset = {
     text: string; precip: string | null; inchPerHr: number;
     temp: number; feels: number; hourly: number[]; hourlyText: [string, string];
     min: number; max: number; pop: number;
+    /** Hourly peak gust (mph), one per hour like `hourly`; the layering steps show it. */
+    gusts?: number[];
 };
 
 const SCENES: Record<string, ScenePreset> = {
     rain: { text: 'Rain', precip: 'Rain', inchPerHr: 0.12, temp: 46, feels: 42,
-        hourly: [46, 47, 47, 46, 45, 44, 44, 43], hourlyText: ['Rain', 'Drizzle'], min: 41, max: 48, pop: 90 },
+        hourly: [46, 47, 47, 46, 45, 44, 44, 43], hourlyText: ['Rain', 'Drizzle'], min: 41, max: 48, pop: 90,
+        gusts: [18, 21, 24, 26, 22, 19, 17, 15] },
     freezing: { text: 'Snow', precip: 'Snow', inchPerHr: 0.05, temp: 18, feels: 9,
-        hourly: [18, 19, 20, 20, 19, 17, 15, 14], hourlyText: ['Snow', 'Flurries'], min: 12, max: 21, pop: 70 },
+        hourly: [18, 19, 20, 20, 19, 17, 15, 14], hourlyText: ['Snow', 'Flurries'], min: 12, max: 21, pop: 70,
+        gusts: [22, 24, 25, 23, 21, 20, 18, 17] },
     hot: { text: 'Clear', precip: null, inchPerHr: 0, temp: 96, feels: 101,
         hourly: [96, 97, 98, 98, 97, 95, 92, 89], hourlyText: ['Clear', 'MostlyClear'], min: 79, max: 98, pop: 0 },
+    // A cold start that warms past the shed threshold (feels 68°) by early
+    // afternoon and cools after sunset: the day the layering steps are for
+    // (jacket on, off after lunch, back on for the walk home). hourly[0] is now.
+    swing: { text: 'Mostly sunny', precip: null, inchPerHr: 0, temp: 40, feels: 34,
+        hourly: [40, 43, 48, 54, 60, 66, 71, 74, 76, 74, 67, 59, 52], hourlyText: ['MostlySunny', 'MostlyClear'],
+        min: 40, max: 76, pop: 5, gusts: [17, 16, 14, 12, 10, 9, 9, 10, 12, 18, 22, 26, 21] },
 };
 
 const f2c = (f: number) => Math.round(((f - 32) * 5) / 9);
@@ -82,11 +92,20 @@ export function devScene<C extends {
             Temperature: { Imperial: { Value: p.temp, Unit: 'F' }, Metric: { Value: f2c(p.temp), Unit: 'C' } },
             RealFeelTemperature: { Imperial: { Value: p.feels, Unit: 'F' }, Metric: { Value: f2c(p.feels), Unit: 'C' } },
         },
-        hourly: hourly.map((h, i) => ({
-            ...h,
-            IconPhrase: i < 6 ? p.hourlyText[0] : p.hourlyText[1],
-            Temperature: { ...h.Temperature, Value: h.Temperature.Unit === 'C' ? f2c(p.hourly[i % 8]) : p.hourly[i % 8] },
-        })),
+        hourly: hourly.map((h, i) => {
+            const t = p.hourly[i % p.hourly.length];
+            // Feels-like keeps the scene's own offset, so the layering steps'
+            // "feels" agree with the header instead of the real hour behind it.
+            const feels = t + (p.feels - p.temp);
+            const unit = h.Temperature.Unit;
+            return {
+                ...h,
+                IconPhrase: i < 6 ? p.hourlyText[0] : p.hourlyText[1],
+                Temperature: { ...h.Temperature, Value: unit === 'C' ? f2c(t) : t },
+                RealFeelTemperature: { Value: unit === 'C' ? f2c(feels) : feels, Unit: unit },
+                ...(p.gusts && { WindGust: p.gusts[i % p.gusts.length] }),
+            };
+        }),
         daily: daily.map((d, i) => (i === 0
             ? { ...d, minTempF: p.min, maxTempF: p.max, dayPhrase: p.text, hasPrecipitation: wet, precipProbability: p.pop }
             : d)),

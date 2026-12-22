@@ -10,6 +10,9 @@ web-server/
 # --- Visual library pipeline output (rendered loops live on R2, not in the app) ---
 scripts/visual-library/work/
 
+# --- Local video project: footage, and a demo account's login ---
+scripts/whats-new-video/
+
 # --- Python virtualenv ---
 .venv/
 __pycache__/
@@ -52,6 +55,8 @@ android/app/build/
 .env
 .env.*
 !.env.example
+# Local-only test logins (e.g. scripts/**/*.local.json).
+*.local.json
 # sentry.properties holds auth.token, so it must never ride along in the upload.
 # Because it is excluded (and EAS does not re-run prebuild when ios/ exists),
 # sentry-cli on the builder gets ALL of its config from env instead:
