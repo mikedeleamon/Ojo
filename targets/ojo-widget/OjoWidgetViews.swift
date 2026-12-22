@@ -423,11 +423,16 @@ struct WeatherCuesView: View {
 /// — keying off known app-authored copy, not open-ended text parsing.
 /// Internal (not private): the Layer Timeline widget's rows use the same match.
 func timelineActionIcon(_ action: String) -> String {
-  if action.hasPrefix("Remove")      { return "minus.circle.fill" }
-  if action.hasPrefix("Add")         { return "plus.circle.fill" }
-  if action.hasPrefix("Rain starts") { return "cloud.rain.fill" }
-  if action.hasPrefix("Rain clears") { return "sun.max.fill" }
-  if action.hasPrefix("Keep your")   { return "checkmark.circle.fill" }
+  if action.hasPrefix("Remove")       { return "minus.circle.fill" }
+  if action.hasPrefix("Add")          { return "plus.circle.fill" }
+  if action.hasPrefix("Rain starts")  { return "cloud.rain.fill" }
+  if action.hasPrefix("Snow starts")  { return "cloud.snow.fill" }
+  if action.hasPrefix("Sleet starts") { return "cloud.sleet.fill" }
+  // A stop that leaves it cold ("Snow stops — still cold, keep … on").
+  if action.contains("still cold, keep") { return "thermometer.snowflake" }
+  if action.hasPrefix("Rain clears")  { return "sun.max.fill" }
+  if action.hasPrefix("Snow stops") || action.hasPrefix("Sleet stops") { return "cloud.fill" }
+  if action.hasPrefix("Keep your")    { return "checkmark.circle.fill" }
   return "clock.fill"
 }
 

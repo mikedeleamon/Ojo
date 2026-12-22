@@ -36,10 +36,19 @@ export const NUDGE_MAX_PER_DAY = 2;
  * template, both places need updating — nothing shares this list across
  * TS/Swift today.
  */
-const CHANGE_PREFIXES = ['Remove ', 'Add ', 'Rain starts', 'Rain clears'];
+const CHANGE_PREFIXES = [
+  'Remove ', 'Add ',
+  'Rain starts', 'Rain clears',
+  'Snow starts', 'Snow stops',
+  'Sleet starts', 'Sleet stops',
+];
+
+/** "Snow stops — still cold, keep the coat on" changes nothing the person is
+ *  wearing, so it isn't worth interrupting them for. */
+const NO_CHANGE = /still cold, keep /;
 
 const isChangeStep = (step: WidgetTimelineStep): boolean =>
-  CHANGE_PREFIXES.some(prefix => step.action.startsWith(prefix));
+  CHANGE_PREFIXES.some(prefix => step.action.startsWith(prefix)) && !NO_CHANGE.test(step.action);
 
 export interface NudgeCandidate {
   step:   WidgetTimelineStep;

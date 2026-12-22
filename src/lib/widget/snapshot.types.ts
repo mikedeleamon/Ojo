@@ -61,8 +61,10 @@ export type WidgetAlertKind = 'rain' | 'layer' | 'snow' | 'uv';
  * morning/Early afternoon/Afternoon/Evening/Night); `action` is free text
  * from a small, fixed set of templates (see buildTimeline in
  * layeringEngine.ts) — the widget keyword-matches its known prefixes
- * ("Remove"/"Add"/"Rain starts"/"Rain clears"/"Keep your") to pick an icon,
- * with a generic fallback for others. `hour` is the 0–23 wall-clock hour the
+ * ("Remove"/"Add"/"Rain starts"/"Rain clears"/"Snow starts"/"Snow stops"/
+ * "Sleet starts"/"Sleet stops"/"Keep your", plus "still cold, keep" inside a
+ * stop step) to pick an icon, with a generic fallback for others. Widget
+ * builds older than this list show the fallback for the snow and sleet steps. `hour` is the 0–23 wall-clock hour the
  * bucket label was derived from — kept alongside it (not instead of it) so
  * anything positioning a step on an hourly axis doesn't have to reverse
  * hourLabel()'s bucketing to guess one back.

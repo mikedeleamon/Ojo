@@ -73,6 +73,16 @@ describe('synthesizeDayWeather', () => {
     expect(w.PrecipitationType).toBe('Rain');
   });
 
+  it('names snow and sleet days for what falls, not as rain', () => {
+    expect(synthesizeDayWeather(day({ dayPhrase: 'HeavySnow', hasPrecipitation: true })).PrecipitationType).toBe('Snow');
+    expect(synthesizeDayWeather(day({ dayPhrase: 'Flurries', hasPrecipitation: true })).PrecipitationType).toBe('Snow');
+    expect(synthesizeDayWeather(day({ dayPhrase: 'WintryMix', hasPrecipitation: true })).PrecipitationType).toBe('Mixed');
+    expect(synthesizeDayWeather(day({ dayPhrase: 'FreezingRain', hasPrecipitation: true })).PrecipitationType).toBe('Mixed');
+    // A wet day whose condition names no kind stays rain, as before.
+    expect(synthesizeDayWeather(day({ dayPhrase: 'Cloudy', hasPrecipitation: true })).PrecipitationType).toBe('Rain');
+    expect(synthesizeDayWeather(day({ dayPhrase: 'Snow', hasPrecipitation: false })).PrecipitationType).toBeNull();
+  });
+
   it('holds wind below the engine wind-note threshold, since it is a placeholder', () => {
     // The daily forecast carries no wind. 5 mph is a neutral stand-in, and it
     // must stay under layeringEngine's 12 mph note so the copy can never imply

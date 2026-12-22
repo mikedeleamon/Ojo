@@ -6,7 +6,8 @@ import type {
     TripFitStatus,
 } from '../../types';
 import { articleCategories } from '../../types';
-import type { OutfitResult, OutfitRole } from '../../lib/outfit/types';
+import type { OutfitResult } from '../../lib/outfit/types';
+import { ROLE_MAP, roleOf } from '../../lib/outfit/roles';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -33,6 +34,39 @@ export interface DayPlan {
 
 export const activeOutfit = (p: DayPlan): OutfitResult =>
     p.candidates[p.candidateIdx] ?? p.candidates[0];
+
+/** The garments of an outfit as one key; accessories don't make it a new outfit. */
+export const outfitKey = (o: OutfitResult): string =>
+    o.slots
+        .filter((s) => s.role !== 'accessory')
+        .map((s) => s.article._id)
+        .sort()
+        .join('|');
+
+/** How far below the best outfit a different one may score and still be
+ *  picked so a trip doesn't repeat an earlier day's outfit exactly. */
+export const REPEAT_AVOID_MARGIN = 8;
+
+/**
+ * Which of a trip day's ranked outfits to wear: the best, unless it is exactly
+ * an earlier day's outfit and a different one scores within
+ * REPEAT_AVOID_MARGIN of it. Holding back used pieces alone can't prevent the
+ * repeat: once most pieces are used, every outfit carries the same penalty and
+ * the first day's outfit comes back on top.
+ */
+export function pickTripCandidate(
+    candidates: OutfitResult[],
+    earlierKeys: Set<string>,
+): number {
+    const best = candidates[0];
+    if (!best || !earlierKeys.has(outfitKey(best))) return 0;
+    const i = candidates.findIndex(
+        (c) =>
+            !earlierKeys.has(outfitKey(c)) &&
+            c.score >= best.score - REPEAT_AVOID_MARGIN,
+    );
+    return i < 0 ? 0 : i;
+}
 
 // ─── Weather / formatting helpers ───────────────────────────────────────────────
 
@@ -70,35 +104,32 @@ export function phraseEmoji(phrase: string): string {
     return '🌤️';
 }
 
+/**
+ * Which packing-list group a piece goes in, decided by what the piece is (its
+ * type), never by its style tags: "Casual" jeans are still bottoms, and a
+ * "Business Casual" jacket is still outerwear. Style tags used to be read first,
+ * which sent every tagged piece to Tops.
+ */
 export function categoryKey(a: ClothingArticle): string {
     if (a.isAccessory) return 'accessory';
-    const cat = (
-        articleCategories(a)[0] ??
-        a.topOrBottom ??
-        a.clothingType ??
-        ''
-    ).toLowerCase();
-    if (
-        cat.includes('outer') ||
-        cat.includes('jacket') ||
-        cat.includes('coat') ||
-        cat.includes('layer')
-    )
-        return 'outerwear';
-    if (
-        cat.includes('shoe') ||
-        cat.includes('boot') ||
-        cat.includes('foot') ||
-        cat.includes('sandal')
-    )
-        return 'footwear';
-    if (
-        cat.includes('bottom') ||
-        cat.includes('pant') ||
-        cat.includes('skirt') ||
-        cat.includes('short')
-    )
-        return 'bottom';
+    switch (ROLE_MAP[a.clothingType]) {
+        case 'outerwear': return 'outerwear';
+        case 'footwear': return 'footwear';
+        case 'bottom': return 'bottom';
+        case 'accessory': return 'accessory';
+        case 'top':
+        case 'midLayer':
+        case 'fullBody': return 'top';
+    }
+    // A type the app doesn't list: go by the words in its type and its
+    // Top/Bottom/Footwear field. Style tags ("Casual", "Formal") name none of
+    // these words, so older pieces whose category held a garment word still sort.
+    const text = [a.clothingType, a.topOrBottom, ...articleCategories(a)]
+        .join(' ')
+        .toLowerCase();
+    if (/outer|jacket|coat|parka|blazer/.test(text)) return 'outerwear';
+    if (/shoe|boot|foot|sandal|sneaker|loafer/.test(text)) return 'footwear';
+    if (/bottom|pant|jean|skirt|short|legging/.test(text)) return 'bottom';
     return 'top';
 }
 
@@ -155,10 +186,10 @@ export function rehydratePlans(
         const slots = d.articleIds
             .map((id) => byId.get(id))
             .filter((a): a is ClothingArticle => !!a)
-            // Derive a real role from the article's category so downstream UIs
-            // (e.g. the outfit confirmation card) label each item correctly
-            // instead of tagging everything "Top".
-            .map((article) => ({ role: categoryKey(article) as OutfitRole, article }));
+            // The piece's real outfit role, the same one generateOutfits gives
+            // it, so downstream UIs (e.g. the outfit confirmation card) label
+            // each item correctly instead of tagging everything "Top".
+            .map((article) => ({ role: roleOf(article), article }));
         const result: OutfitResult = {
             status: 'ok',
             headline: '',

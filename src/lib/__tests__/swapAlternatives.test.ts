@@ -113,3 +113,71 @@ describe('swapAlternatives', () => {
     expect(first.outfit.headline).toBe(outfit.headline);
   });
 });
+
+describe('swapAlternatives in rain', () => {
+  const rainy = (intensity: 'light' | 'heavy'): CurrentWeather => ({
+    ...weather(45),
+    WeatherText: intensity === 'heavy' ? 'HeavyRain' : 'Rain',
+    HasPrecipitation: true,
+    PrecipitationType: 'Rain',
+    ...(intensity === 'heavy' && { Precip1hr: { Imperial: { Value: 0.5 }, Metric: { Value: 12.7 } } }),
+  } as CurrentWeather);
+
+  const wardrobe = (): ClothingArticle[] => [
+    a('Tee', 'T-Shirt', 'Cotton', 'White'),
+    a('Sweater', 'Sweater', 'Wool', 'Grey'),
+    a('Jeans', 'Jeans', 'Denim', 'Indigo'),
+    a('Boots', 'Boots', 'Leather', 'Brown'),
+    a('Leather Jacket', 'Jacket', 'Leather', 'Black'),
+    a('Rain Coat', 'Coat', 'Other', 'Navy'),
+    a('Shell', 'Jacket', 'Synthetic', 'Navy'),
+  ];
+  const wearing = (outer: string) => {
+    const pieces = wardrobe();
+    const byId = (id: string) => pieces.find((p) => p._id === id)!;
+    return [
+      { role: 'top' as const, article: byId('Tee') },
+      { role: 'midLayer' as const, article: byId('Sweater') },
+      { role: 'bottom' as const, article: byId('Jeans') },
+      { role: 'outerwear' as const, article: byId(outer) },
+      { role: 'footwear' as const, article: byId('Boots') },
+    ];
+  };
+
+  for (const intensity of ['light', 'heavy'] as const) {
+    it(`scores rain gear above a leather jacket in ${intensity} rain`, () => {
+      const options = swapAlternatives(wearing('Leather Jacket'), 'Leather Jacket', wardrobe(), rainy(intensity), SETTINGS);
+      const shell = options.find((o) => o.article._id === 'Shell');
+      // Saved as fabric "Other", but its name says it's made for rain.
+      const coat = options.find((o) => o.article._id === 'Rain Coat');
+      expect(shell?.delta).toBeGreaterThan(0);
+      expect(coat?.delta).toBeGreaterThan(0);
+    });
+  }
+
+  it('makes heavy rain count for more than light rain', () => {
+    const delta = (i: 'light' | 'heavy') =>
+      swapAlternatives(wearing('Leather Jacket'), 'Leather Jacket', wardrobe(), rainy(i), SETTINGS)
+        .find((o) => o.article._id === 'Shell')!.delta;
+    expect(delta('heavy')).toBeGreaterThan(delta('light'));
+  });
+
+  it('gives rain gear no rain bonus in snow, where warmth matters more', () => {
+    const snow = { ...weather(15), WeatherText: 'HeavySnow', HasPrecipitation: true, PrecipitationType: 'Snow',
+      Precip1hr: { Imperial: { Value: 0.5 }, Metric: { Value: 12.7 } } } as CurrentWeather;
+    const inSnow = swapAlternatives(wearing('Leather Jacket'), 'Leather Jacket', wardrobe(), snow, SETTINGS)
+      .find((o) => o.article._id === 'Shell');
+    const inRain = swapAlternatives(wearing('Leather Jacket'), 'Leather Jacket', wardrobe(), rainy('heavy'), SETTINGS)
+      .find((o) => o.article._id === 'Shell')!;
+    if (inSnow) expect(inSnow.delta).toBeLessThan(inRain.delta);
+  });
+
+  it('leaves dry-day scores alone', () => {
+    const dry = swapAlternatives(wearing('Leather Jacket'), 'Leather Jacket', wardrobe(), weather(45), SETTINGS);
+    const shell = dry.find((o) => o.article._id === 'Shell');
+    const wet = swapAlternatives(wearing('Leather Jacket'), 'Leather Jacket', wardrobe(), rainy('heavy'), SETTINGS)
+      .find((o) => o.article._id === 'Shell')!;
+    // Dry, the shell has no rain advantage over leather.
+    if (shell) expect(shell.delta).toBeLessThan(wet.delta);
+  });
+});

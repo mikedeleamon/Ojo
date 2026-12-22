@@ -175,6 +175,40 @@ const RAIN_RESILIENCE: Record<string, number> = {
   Other:     0.40,
 };
 
+/** A name that says the piece is made for rain ("Rain Coat", "Waterproof
+ *  parka"). The fabric list has no "waterproof", so a rain coat is often saved
+ *  as Other or Polyester; its name is the surest sign. "Rainbow" isn't rain. */
+const RAIN_READY_NAME = /\brain(?!bow)|waterproof|water-?resistant|anorak|gore-?tex|slicker|poncho/i;
+
+/** How well the layer the rain lands on keeps it out: the outer layer, else
+ *  the mid layer, else the top. Null for an outfit with none of these. */
+const outermostRainResilience = (garments: OutfitSlot[]): number | null => {
+  const outermost = garments.find(s => s.role === 'outerwear')
+    ?? garments.find(s => s.role === 'midLayer')
+    ?? garments.find(s => s.role === 'top' || s.role === 'fullBody');
+  if (!outermost) return null;
+  const fabric = RAIN_RESILIENCE[outermost.article.fabricType ?? 'Other'] ?? RAIN_RESILIENCE.Other;
+  return RAIN_READY_NAME.test(outermost.article.name ?? '') ? Math.max(fabric, 0.90) : fabric;
+};
+
+/**
+ * Outfit-level rain term. fabricScore's own rain modifier is averaged over
+ * every garment and then weighted, so it moved a whole outfit by well under a
+ * point: a rain coat and a leather jacket scored the same in a downpour. This
+ * scores the one layer the rain actually lands on. At full intensity it runs
+ * from about −0.08 (silk on top) to +0.08 (a rain coat); light rain is 40% of
+ * that. Zero when it isn't raining, so dry-day scores are unchanged, and zero
+ * in snow, where warmth matters more than waterproofing: a thin rain shell
+ * must not win over a wool coat at 9°F.
+ */
+const RAIN_SHIELD_WEIGHT = 0.20;
+const rainShieldScore = (garments: OutfitSlot[], precipIntensity: PrecipIntensity, isSnowing: boolean): number => {
+  const pMul = precipMultiplier(precipIntensity);
+  if (pMul === 0 || isSnowing) return 0;
+  const r = outermostRainResilience(garments);
+  return r === null ? 0 : (r - 0.50) * RAIN_SHIELD_WEIGHT * pMul;
+};
+
 const fabricScore = (
   a: ClothingArticle,
   bucket: WeatherBucket,
@@ -627,6 +661,7 @@ const scoreCombo = (
     simplicity * weights.simplicity +
     preference * weights.preference
     + occasionMod
+    + rainShieldScore(garments, precipIntensity, isSnowing)
     - recencyPenalty
     + (clothes.length > 0
         ? accessoryLift(clothes, accessories, styles, { bucket, uvHigh, precipIntensity, settings, recentlyWorn, profile })
@@ -772,7 +807,14 @@ const buildNotes = (
   }
 
   // ── Condition notes ───────────────────────────────────────────────────
-  if (ctx.precipIntensity === 'heavy')
+  if (ctx.isSnowing) {
+    if (ctx.precipIntensity === 'heavy')
+      notes.push('Heavy snow expected — a warm, water-resistant outer layer is strongly recommended.');
+    else if (ctx.precipIntensity === 'moderate')
+      notes.push('Snow expected — a warm, water-resistant outer layer is recommended.');
+    else if (ctx.precipIntensity === 'light')
+      notes.push('Light snow possible — a warm outer layer that brushes off easily helps.');
+  } else if (ctx.precipIntensity === 'heavy')
     notes.push('Heavy rain expected — waterproof layers strongly recommended.');
   else if (ctx.precipIntensity === 'moderate')
     notes.push('Rain expected — a water-resistant layer is recommended.');

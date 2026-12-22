@@ -42,6 +42,14 @@ describe('isWeatherAppropriate', () => {
   it('rejects shorts in cold weather', () => {
     expect(isWeatherAppropriate(article({ clothingType: 'Shorts' }), 'cold')).toBe(false);
   });
+  it('rejects shorts and sandals in cool weather, below the person\'s cold setting', () => {
+    expect(isWeatherAppropriate(article({ clothingType: 'Shorts' }), 'cool')).toBe(false);
+    expect(isWeatherAppropriate(article({ clothingType: 'Sandals' }), 'cool')).toBe(false);
+  });
+  it('still allows shorts and sandals in warm weather', () => {
+    expect(isWeatherAppropriate(article({ clothingType: 'Shorts' }), 'warm')).toBe(true);
+    expect(isWeatherAppropriate(article({ clothingType: 'Sandals' }), 'warm')).toBe(true);
+  });
   it('rejects skirts in freezing weather', () => {
     expect(isWeatherAppropriate(article({ clothingType: 'Skirt' }), 'freezing')).toBe(false);
   });

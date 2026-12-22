@@ -30,6 +30,9 @@ import type {
 import type { OutfitResult, RecentlyWorn } from './types';
 import type { UserPreferenceProfile } from '../userPreferences';
 import { generateOutfits } from '../outfitEngine';
+import { precipKindOf } from '../layering/precipKind';
+
+const PRECIP_TYPE = { rain: 'Rain', snow: 'Snow', sleet: 'Mixed' } as const;
 
 /**
  * A `CurrentWeather` synthesized from a single day's forecast, so the engine —
@@ -48,7 +51,11 @@ export function synthesizeDayWeather(day: DailyForecast): CurrentWeather {
   return {
     WeatherText: day.dayPhrase,
     HasPrecipitation: day.hasPrecipitation,
-    PrecipitationType: day.hasPrecipitation ? 'Rain' : null,
+    // Named from the day's condition ("Snow", "WintryMix"); a wet day whose
+    // condition names no kind is called rain, as before.
+    PrecipitationType: day.hasPrecipitation
+      ? PRECIP_TYPE[precipKindOf(day.dayPhrase) ?? 'rain']
+      : null,
     IsDayTime: true,
     Temperature: {
       Imperial: { Value: midF, Unit: 'F' },

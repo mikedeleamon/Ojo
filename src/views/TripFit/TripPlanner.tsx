@@ -67,6 +67,8 @@ import {
     tripFitStatus,
     rehydratePlans,
     snapshotFromPlans,
+    outfitKey,
+    pickTripCandidate,
 } from './shared';
 import PhraseWeatherIcon from '../../components/WeatherIcons/PhraseWeatherIcon';
 import { PlaneIcon, PinIcon, RefreshIcon } from '../../components/icons/GlyphIcons';
@@ -813,6 +815,7 @@ export default function TripPlanner({
 
             const effectiveSettings = { ...settings, occasion: selectedOccasion };
             const usedAcrossTrip = new Set<string>();
+            const earlierOutfits = new Set<string>();
             const newPlans: DayPlan[] = slicedDays.map((day) => {
                 const weather = buildTripWeather(day);
                 const { results } = generateOutfits(
@@ -822,14 +825,18 @@ export default function TripPlanner({
                     new Set(usedAcrossTrip),
                     8,
                 );
-                const top = results[0];
-                if (top) for (const slot of top.slots) usedAcrossTrip.add(slot.article._id);
-                return { day, candidates: results, candidateIdx: 0 };
+                const pick = pickTripCandidate(results, earlierOutfits);
+                const chosen = results[pick];
+                if (chosen) {
+                    for (const slot of chosen.slots) usedAcrossTrip.add(slot.article._id);
+                    earlierOutfits.add(outfitKey(chosen));
+                }
+                return { day, candidates: results, candidateIdx: pick };
             });
 
             for (const p of newPlans) {
-                const top = p.candidates[0];
-                if (top?.gaps?.length) recordGaps(top.gaps).catch(() => {});
+                const chosen = activeOutfit(p);
+                if (chosen?.gaps?.length) recordGaps(chosen.gaps).catch(() => {});
             }
 
             fetchedAtRef.current = new Date().toISOString();

@@ -23,6 +23,11 @@ export const getWeatherBucket = (
 };
 
 const HARD_EXCLUDE_HOT = new Set(['Coat', 'Gloves', 'Scarf', 'Sweater', 'Hoodie']);
+// Cool is below the person's own "cold" setting (35–49°F at the default 50°F),
+// where the engine already asks for a mid layer. Shorts and sandals under a
+// sweater aren't an outfit; before cool was covered, a trip day of 33–42°F
+// (scored at its 37.5°F midpoint) could pack denim shorts.
+const HARD_EXCLUDE_COOL = new Set(['Sandals', 'Shorts']);
 const HARD_EXCLUDE_COLD = new Set(['Sandals', 'Shorts']);
 const HARD_EXCLUDE_FREEZING = new Set(['Sandals', 'Shorts', 'Skirt']);
 
@@ -34,6 +39,7 @@ export const isWeatherAppropriate = (
   if (bucket === 'hot' && HARD_EXCLUDE_HOT.has(a.clothingType)) return false;
   if (bucket === 'freezing' && HARD_EXCLUDE_FREEZING.has(a.clothingType)) return false;
   if (bucket === 'cold' && HARD_EXCLUDE_COLD.has(a.clothingType)) return false;
+  if (bucket === 'cool' && HARD_EXCLUDE_COOL.has(a.clothingType)) return false;
   return true;
 };
 

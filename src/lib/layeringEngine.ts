@@ -23,6 +23,7 @@ import type { OutfitSlot } from './outfit/types';
 import { extractLayers } from './layering/extractLayers';
 import { deriveDayRange } from './layering/dayRange';
 import { layerThresholds } from './layering/thresholds';
+import { PRECIP_WORD, precipKindOf, type PrecipKind } from './layering/precipKind';
 import type { LayeringResult, LayeringContext, TimelineStep } from './layering/types';
 
 export type { LayeringResult, LayeringContext, TimelineStep };
@@ -84,7 +85,7 @@ const removabilityOf = (article: ClothingArticle): number => {
 // ─── 5. Timeline builder ──────────────────────────────────────────────────────
 // Generates event-driven action steps based on:
 //   a) Temperature inflection points (warming/cooling beyond thresholds)
-//   b) Precipitation transitions (rain starting/stopping)
+//   b) Precipitation transitions (rain, snow or sleet starting/stopping)
 // Produces up to 5 steps for a highly variable day. Returns undefined on flat,
 // dry days — callers treat undefined as "no timeline".
 
@@ -127,21 +128,29 @@ const estimateSunsetHour = (forecasts: Forecast[]): number => {
   return 18; // Mar–May, Sep–Nov
 };
 
-/** Detects precipitation transitions in the forecast. */
-const detectPrecipTransitions = (forecasts: Forecast[]): { hour: number; starting: boolean }[] => {
-  const transitions: { hour: number; starting: boolean }[] = [];
-  // Check IconPhrase for rain/snow keywords
-  const isWet = (phrase: string) => /rain|shower|storm|snow|sleet|drizzle/i.test(phrase);
+interface PrecipTransition {
+  hour:     number;
+  starting: boolean;
+  /** What starts, or what just stopped. */
+  kind:     PrecipKind;
+  /** Air temperature that hour, before the feels-like offset. */
+  tempF:    number;
+}
 
-  let prevWet = false;
+/** Detects precipitation starting and stopping in the forecast, and what kind it is. */
+const detectPrecipTransitions = (forecasts: Forecast[]): PrecipTransition[] => {
+  const transitions: PrecipTransition[] = [];
+
+  let prev: PrecipKind | null = null;
   for (const f of forecasts) {
-    const wet = isWet(f.IconPhrase);
-    if (wet && !prevWet) {
-      transitions.push({ hour: new Date(f.DateTime).getHours(), starting: true });
-    } else if (!wet && prevWet) {
-      transitions.push({ hour: new Date(f.DateTime).getHours(), starting: false });
+    const kind = precipKindOf(f.IconPhrase);
+    const hour = new Date(f.DateTime).getHours();
+    if (kind && !prev) {
+      transitions.push({ hour, starting: true, kind, tempF: f.Temperature.Value });
+    } else if (!kind && prev) {
+      transitions.push({ hour, starting: false, kind: prev, tempF: f.Temperature.Value });
     }
-    prevWet = wet;
+    prev = kind;
   }
   return transitions;
 };
@@ -237,12 +246,20 @@ const buildTimeline = (
   }
 
   // ── Precipitation-based steps ──────────────────────────────────────────────
+  // Named for what actually falls ("Snow starts", not "Rain starts"). When it
+  // stops, shedding layers is only advised if it's warm enough to: snow that
+  // stops at 16°F leaves it just as cold.
   for (const t of precipTransitions) {
+    const word = PRECIP_WORD[t.kind];
+    const layerName = outerName ?? primaryName;
     if (t.starting) {
-      const layerName = outerName ?? primaryName;
-      steps.push({ time: hourLabel(t.hour), action: `Rain starts — keep ${layerName} on`, hour: t.hour });
+      steps.push({ time: hourLabel(t.hour), action: `${word} starts — keep ${layerName} on`, hour: t.hour });
     } else {
-      steps.push({ time: hourLabel(t.hour), action: `Rain clears — safe to shed layers`, hour: t.hour });
+      const ends = t.kind === 'rain' ? 'clears' : 'stops';
+      const action = t.tempF + feelsOffset < TEMP_COLD_THRESHOLD
+        ? `${word} ${ends} — still cold, keep ${layerName} on`
+        : `${word} ${ends} — safe to shed layers`;
+      steps.push({ time: hourLabel(t.hour), action, hour: t.hour });
     }
   }
 

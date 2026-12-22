@@ -38,12 +38,24 @@ describe('selectNudgeworthySteps', () => {
       'Add Grey Fleece back — sun is setting, cooling down',
       'Rain starts — keep Navy Peacoat on',
       'Rain clears — safe to shed layers',
+      'Snow starts — keep Navy Peacoat on',
+      'Sleet starts — keep Navy Peacoat on',
+      'Snow stops — safe to shed layers',
     ];
     for (const action of templates) {
       const timeline = [step({ action, hour: 15 })]; // 6h out from 9am
       const result = selectNudgeworthySteps(timeline, at(9));
       expect(result).toHaveLength(1);
       expect(result[0].step.action).toBe(action);
+    }
+  });
+
+  it('excludes a stop that leaves it cold, since nothing changes', () => {
+    for (const action of [
+      'Snow stops — still cold, keep Navy Peacoat on',
+      'Rain clears — still cold, keep Navy Peacoat on',
+    ]) {
+      expect(selectNudgeworthySteps([step({ action, hour: 15 })], at(9))).toEqual([]);
     }
   });
 
